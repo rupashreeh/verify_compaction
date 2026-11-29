@@ -1,6 +1,7 @@
-This is the locally downloaded and built copy of the complete c++ code of rocksdb as of Nov 17, 2026 4:12 pm
-
-Steps taken to do this build:
+commit: fc60b0fe3b6b7413fcdff56e0900c23c5e8223cb
+url: https://github.com/facebook/rocksdb.git
+downloaded: Nov 30 05:01:22 2026
+built: 
 
 rupashree@dynamic-oit-ip4-wifirestricted04-10-51-15-224 build % history
  1019    brew services restart zookeeper
@@ -17,9 +18,3 @@ rupashree@dynamic-oit-ip4-wifirestricted04-10-51-15-224 build % history
  1030  brew install snappy or sudo apt install libsnappy-dev
  1031  cmake .. -DCMAKE_BUILD_TYPE=Release -DWITH_GFLAGS=ON -DWITH_SNAPPY=ON -DWITH_LZ4=ON -DWITH_ZSTD=ON and make -j8 db_bench ldb
  1032  cmake .. -DCMAKE_BUILD_TYPE=Release -DWITH_GFLAGS=ON -DWITH_SNAPPY=ON -DWITH_LZ4=ON -DWITH_ZSTD=ON\nmake -j8 db_bench ldb
- 1033  ./db_bench --benchmarks=fillrandom,stats --num=2000000 \\n  --compaction_style=0 --db=/tmp/rdb_level
- 1034  pwd
-
-
-rupashree@dynamic-oit-ip4-wifirestricted04-10-51-15-224 build % git reflog show --date=iso | tail -1
-fc60b0fe3 HEAD@{2026-11-17 16:12:13 -0500}: clone: from https://github.com/facebook/rocksdb.git
