@@ -86,6 +86,20 @@ struct LevelInfo {
   std::vector<double> score;   // [level]
 };
 
+// An ingestion between IngestPrepare and IngestCommit (DB9).
+struct IngestJob {
+  struct Prepared {
+    CfId c;
+    std::shared_ptr<SstFile> f;  // the copy inside the store
+    IngestOptions o;
+  };
+  uint64_t id = 0;
+  std::vector<IngestArg> args;
+  std::vector<Prepared> prep;
+  std::set<CfId> S;
+  uint64_t pendingOut = 0;  // the number captured in T.pending (0: none)
+};
+
 struct FlushJobInfo {
   uint64_t id;
   CfId c;
@@ -104,7 +118,8 @@ class LsmTree {
   Status AdvanceIdle(const std::vector<CfId>& cs, LogNum n);
   LogNum LogNumber(CfId c) const;
   void ScheduleFlush(CfId c, FlushCause cause);
-  StallState GetStallState() const;
+  bool MemtableFull(CfId c) const;                  // MT3 ShouldFlush of c's mutable memtable
+  lsm::StallState StallState() const;               // LSM12 T.StallState() (DB10)
   std::set<CfId> PickWbmVictims() const;            // WBM4: the CF B's policy picks
   size_t FlushableMemory(CfId* largest = nullptr) const;  // WBM9: bytes of the largest flushable CF
 
@@ -147,7 +162,10 @@ class LsmTree {
     SeqNo s;
     bool behind;
   };
-  Status IngestExternalFiles(const std::vector<IngestArg>& args);  // SST2
+  Status IngestExternalFiles(const std::vector<IngestArg>& args);  // SST2 = IngestPrepare + IngestCommit
+  uint64_t IngestPrepare(const std::vector<IngestArg>& args, Status* s);  // SST2 (1): check and copy
+  Status IngestCommit(uint64_t id);                                // SST2 (2)-(5), SST3, SST4
+  Status IngestAbort(uint64_t id, Status s);
   Status AssignLevelAndSeqno(CfId c, const SstFile& F, SeqNo snext, const IngestOptions& o,
                              int* level, SeqNo* s) const;           // SST3
   Status CommitIngestion(std::vector<Placement>& placed, uint64_t jobId,
@@ -234,6 +252,7 @@ class LsmTree {
   std::map<CfId, ColumnFamily> cfs;
   std::multiset<SeqNo> snapshots;
   std::map<uint64_t, FlushJobInfo> jobs;
+  std::map<uint64_t, IngestJob> ingests;  // prepared, not yet committed
   std::set<CfId> flushQueue;
   uint64_t nextFileNumber = 1, nextMemId = 1, nextJobId = 1, nextEpoch = 1, nextIngestId = 1;
   CfId nextCfId = 1;
@@ -242,7 +261,8 @@ class LsmTree {
   Ghost* ghost = nullptr;
   std::shared_ptr<WriteBufferManager> wbm;  // B; every memtable charges it
   std::shared_ptr<BlockCache> blockCache;   // null with no_block_cache
-  std::string sessionId;                    // new at every open (BC10)
+  std::string dbId;                         // the store id, kept in the IDENTITY file (BC10)
+  std::string sessionId;                    // new at every open: BC10 NewSession()
   mutable TableStats tableStats;
   std::function<void(const char*)> stepHook;  // lets the DB check invariants mid-algorithm
   SimEnv* env;

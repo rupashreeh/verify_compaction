@@ -70,7 +70,7 @@ TEST(Bug_NoDirSync) {  // C2, MC_Bug_NoDirSync -> RecoveryDurable
 }
 
 TEST(Bug_NoWaitInserts) {  // F4, MC_Bug_NoWaitInserts -> Coverage
-  CHECK(Both("Coverage", [](Options& o) { o.fix.FixWaitPendingInserts = false; }, [](Fixture& f) {
+  CHECK(Both("Coverage", [](Options& o) { o.fix.FixWaitInWAL6a = false; }, [](Fixture& f) {
     f.opts.inline_background = false;
     f.Open();
     f.db->Put({}, f.cf[0], "a", "1");
@@ -189,7 +189,7 @@ TEST(Bug_ApproxPITCheck) {  // MC_RocksDBApproxCheck -> RecoveryOpens
 // ===================================================================== MemSST.tla
 
 TEST(Bug_SealNoWait) {  // MC_Bug_SealNoWait -> MS3 NewerShadowsOlder
-  CHECK(Both("MS3", [](Options& o) { o.fix.FixWaitPendingInserts = false; }, [](Fixture& f) {
+  CHECK(Both("MS3", [](Options& o) { o.fix.FixWaitInWAL6a = false; }, [](Fixture& f) {
     f.opts.inline_background = false;
     f.Open();
     Status s;
@@ -352,6 +352,82 @@ TEST(NoSnapshotConsistency) {  // MC_NoSnapshotConsistency -> MS2 SnapshotRead (
       std::printf("    off -> %s\n", f.ghost.violations.front().c_str());
     }
   }
+}
+
+// ===================================================================== WAL_Algorithms.tla (2026-11-22)
+
+TEST(Bug_RetrySync) {  // MC_Bug_RetrySync -> RecoveryDurable
+  CHECK(Both("RecoveryDurable", [](Options& o) { o.fix.FixNoRetry = false; }, [](Fixture& f) {
+    f.Open();
+    f.db->Put({}, f.cf[0], "a", "1");                  // handed to the OS, not synced
+    f.env.InjectFault(SimEnv::Op::kSync, "wal/", 1);   // the next fsync of a log fails
+    // With the fix the write fails (bgError). Without it the error is ignored, the
+    // sync is retried and "succeeds", and the write is acknowledged, but the OS
+    // already dropped the dirty pages.
+    f.db->Put(Sync(), f.cf[0], "b", "2");
+    f.Crash(true);                                     // power failure
+  }));
+}
+
+TEST(Bug_NoSSTCheck) {  // MC_Bug_NoSSTCheck -> RecoveryPrefix
+  // The TLA+ configuration turns off FixSSTPastStop and FixPredecessorCheck
+  // together, and the trace is a missing log that nothing detects. The same
+  // scenario runs here. FixSSTPastStop alone can never matter: replay starts after
+  // the MANIFEST's last sequence number, which covers every SST, so the stop point
+  // is never below an SST's data (see README, findings).
+  CHECK(Both("RecoveryPrefix",
+             [](Options& o) { o.fix.FixSSTPastStop = false; o.track_and_verify_wals = false; },
+             [](Fixture& f) {
+               TwoCfs(f);
+               f.db->Put({}, f.cf[0], "a", "1");  // log 1
+               std::string log1 = f.db->wal.a->path;
+               f.db->Flush(f.cf[1]);              // log 2
+               f.db->Put({}, f.cf[1], "b", "2");  // log 2
+               f.db.reset();
+               f.env.CrashTruncate(log1, kLogHeaderSize);  // log 1 loses its tail cleanly
+               f.ghost.OnCrash();
+               f.Open();
+             }));
+}
+
+// ===================================================================== MemSST.tla (2026-11-22)
+
+TEST(Bug_PickNonConsecutive) {  // MC_Bug_PickNonConsecutive -> MS3 NewerShadowsOlder
+  CHECK(Both("MS3", [](Options& o) { o.fix.FixConsecutivePick = false; }, [](Fixture& f) {
+    f.opts.inline_background = false;
+    f.opts.max_write_buffer_number = 6;
+    f.Open();
+    f.db->Put({}, f.cf[0], "k", "1");
+    f.db->Flush(f.cf[0]);                       // A = {k=1}
+    f.db->Put({}, f.cf[0], "k", "2");
+    f.db->Flush(f.cf[0]);                       // B = {k=2}
+    uint64_t jA = f.db->FlushStart(f.cf[0]);    // picks A
+    uint64_t jB = f.db->FlushStart(f.cf[0]);    // picks B
+    f.db->Put({}, f.cf[0], "z", "3");
+    f.db->Flush(f.cf[0]);                       // C = {z=3}
+    f.env.InjectFault(SimEnv::Op::kAppend, "sst/", 1);
+    f.db->FlushFinish(jA);                      // fails: A is Sealed again
+    f.db->Resume();
+    f.db->opts.max_write_buffer_number_to_merge = 3;
+    uint64_t j = f.db->FlushStart(f.cf[0]);     // fix: A alone; bug: A and C, skipping B
+    f.db->FlushFinish(j);
+    f.db->FlushFinish(jB);
+    f.db->InstallFlush(f.cf[0]);                // the bug's file {k=1, z=3} lands above {k=2}
+    f.db->RunBackgroundWork();
+  }));
+}
+
+TEST(Bug_BehindNoFitCheck) {  // MC_Bug_BehindNoFitCheck -> LS1 LevelsDisjoint (MS6)
+  CHECK(Both("LevelsDisjoint", [](Options& o) { o.fix.FixBehindFits = false; }, [](Fixture& f) {
+    f.opts.allow_ingest_behind = true;
+    f.Open();
+    WriteExternal(f.env, "ext/1.sst", {{"a", "1"}, {"c", "1"}});
+    WriteExternal(f.env, "ext/2.sst", {{"b", "2"}, {"d", "2"}});
+    IngestOptions o;
+    o.ingest_behind = true;
+    f.db->IngestExternalFile(f.cf[0], {"ext/1.sst"}, o);
+    f.db->IngestExternalFile(f.cf[0], {"ext/2.sst"}, o);  // fix: refused; bug: overlaps in Lmax
+  }));
 }
 
 int main() { return testing::RunAll(); }

@@ -285,4 +285,33 @@ TEST(RandomPowerFailuresKeepPrefixAndDurability) {
   std::printf("    %d recoveries checked\n", recoveries);
 }
 
+// Finding (WAL9, 2026-11-27): after an fsync error the OS has dropped the dirty
+// pages, but they are still readable from its cache. A process crash then leaves
+// the store reading writes that are not on disk. WAL9 treats what it read as on
+// disk (WAL_Algorithms.tla sets synced to the full length), and with
+// avoid_flush_during_recovery nothing rewrites them, so a later power failure loses
+// writes below persistedThrough. Flushing the recovered memtables (the default)
+// writes them into an SST and avoids it.
+TEST(SyncErrorThenProcessCrashLosesRecoveredWrites) {
+  for (bool avoid : {false, true}) {
+    Fixture f;
+    f.opts.avoid_flush_during_recovery = avoid;
+    CHECK_OK(f.Open());
+    CHECK_OK(f.db->Put({}, f.cf[0], "a", "1"));          // in the OS cache only
+    f.env.InjectFault(SimEnv::Op::kSync, "wal/", 1);
+    CHECK(!f.db->Put(Sync(), f.cf[0], "b", "2").ok());   // fsync fails: bgError, not acked
+    CHECK_OK(f.Crash(false));                            // process crash; recovery reads a and b
+    CHECK(f.Get(f.cf[0], "a") == "1");
+    f.db->Put(Sync(), f.cf[0], "c", "3");                // persistedThrough now covers a and b
+    f.Crash(true);                                       // power failure
+    if (avoid) {
+      CHECK(f.Violated("ST1 DurablePrefix") || f.Violated("RecoveryDurable") || f.Violated("RecoveryPrefix"));
+      for (auto& v : f.ghost.violations) { std::printf("    avoid_flush -> %s\n", v.c_str()); break; }
+    } else {
+      f.PrintViolations();
+      CHECK(f.Clean());
+    }
+  }
+}
+
 int main() { return testing::RunAll(); }

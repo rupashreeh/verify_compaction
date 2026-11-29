@@ -1,0 +1,423 @@
+Start testing: Nov 30 04:52 IST
+----------------------------------------------------------
+1/8 Testing: basic
+1/8 Test: basic
+Command: "/Users/rupashree/verify_compaction/cplusrefimpl/cpp/build/test_basic"
+Directory: /Users/rupashree/verify_compaction/cplusrefimpl/cpp/build
+"basic" start time: Nov 30 04:52 IST
+Output:
+----------------------------------------------------------
+  ok   PutGetDelete
+  ok   FlushMovesDataToL0AndAdvancesLogNumber
+  ok   MemtableFullTriggersFlushAtNextAdmit
+  ok   ReadPathNewestFirst
+  ok   SnapshotsSeeTheirPointInTime
+  ok   ColumnFamiliesShareTheLog
+  ok   WalPressureFlushesTheCfHoldingTheOldestLog
+  ok   WriteBufferManagerFlushesOldestMemtable
+  ok   WriteStallStopsAndResumes
+  ok   OutOfOrderFlushJobsInstallInOrder
+  ok   DropKeepsDataUntilLastHandle
+  ok   OpenMustNameEveryColumnFamily
+  ok   IteratorsAcrossColumnFamiliesShareOnePointInTime
+  ok   SstFileWriterRequiresSortedKeys
+  ok   IngestNonOverlappingGoesDeepWithSeqnoZero
+  ok   IngestOverlappingMemtableFlushesFirstAndGetsSeqno
+  ok   IngestWithOpenSnapshotGetsSeqno
+  ok   IngestBehindGoesToBottomAndLoses
+  ok   IngestAtomicAcrossColumnFamilies
+  ok   IngestRejectsOverlappingFilesInOneCf
+  ok   LevelPlacementStaysAboveOverlap
+21 tests, 0 failed
+<end of output>
+Test time =   0.49 sec
+----------------------------------------------------------
+Test Passed.
+"basic" end time: Nov 30 04:52 IST
+"basic" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/8 Testing: crash
+2/8 Test: crash
+Command: "/Users/rupashree/verify_compaction/cplusrefimpl/cpp/build/test_crash"
+Directory: /Users/rupashree/verify_compaction/cplusrefimpl/cpp/build
+"crash" start time: Nov 30 04:52 IST
+Output:
+----------------------------------------------------------
+  ok   SyncWriteSurvivesPowerFailure
+  ok   UnsyncedWriteLostOnPowerFailureButNotOnProcessCrash
+  ok   ManualWalFlushLosesBufferedBytesOnProcessCrash
+  ok   TornTailStopsPointInTimeReplay
+  ok   RecoveryModes
+  ok   WalHoleCaughtByPredecessorCheck
+  ok   AvoidFlushDuringRecoveryAcrossTwoCrashes
+  ok   MidRecoveryFlush
+  ok   RecoverySkipsFlushedRecordsPerColumnFamily
+  ok   DroppedColumnFamilyIsNotRecovered
+  ok   IngestionIsAtomicAcrossACrash
+  ok   WalSyncFailureIsPermanentUntilReopen
+  ok   FlushFailureIsRetriedAfterResume
+  ok   ObsoleteLogsAreArchivedOrRecycled
+    900 recoveries checked
+  ok   RandomPowerFailuresKeepPrefixAndDurability
+    avoid_flush -> RecoveryPrefix: write 3 survived but earlier write 1 was lost
+  ok   SyncErrorThenProcessCrashLosesRecoveredWrites
+16 tests, 0 failed
+<end of output>
+Test time =   9.91 sec
+----------------------------------------------------------
+Test Passed.
+"crash" end time: Nov 30 04:53 IST
+"crash" time elapsed: 00:00:09
+----------------------------------------------------------
+
+3/8 Testing: bugs
+3/8 Test: bugs
+Command: "/Users/rupashree/verify_compaction/cplusrefimpl/cpp/build/test_bugs"
+Directory: /Users/rupashree/verify_compaction/cplusrefimpl/cpp/build
+"bugs" start time: Nov 30 04:53 IST
+Output:
+----------------------------------------------------------
+    off -> RecoveryDurable: acknowledged sync write 2 (b) was lost
+  ok   Bug_SyncActiveOnly
+    off -> RecoveryDurable: acknowledged sync write 2 (b) was lost
+  ok   Bug_NoDirSync
+    off -> MT5/MT6 flush jobs: Coverage (I4): write 2 of CF 0 is in log 1 < N_c = 2 but not in an SST
+  ok   Bug_NoWaitInserts
+    off -> RecoveryPrefix: write 2 survived but earlier write 1 was lost
+  ok   Bug_NoSyncClosed
+    off -> RecoveryDurable: acknowledged sync write 2 (c) was lost
+  ok   Bug_NoResume
+    off -> RecoveryDurable: acknowledged sync write 3 (c) was lost
+  ok   Bug_NoResumeAtRecoveryLog
+    off -> RecoveryPrefix: write 2 survived but earlier write 1 was lost
+  ok   Bug_NoSyncRecoveredLogs
+    off -> RecoveryPrefix: write 2 survived but earlier write 1 was lost
+  ok   Bug_NoPredecessorCheck
+    off -> RecoveryOpens: WAL9 refused to open: Corruption: an SST holds data beyond the point where replay stopped
+  ok   Bug_ApproxPITCheck
+    off -> WAL4a InsertGroup: MS3 NewerShadowsOlder: CF 0 key k has seq 2 in read-path component 1 below an older seq 1
+  ok   Bug_SealNoWait
+    off -> MT5/MT6 flush jobs: MS1 ReadLatest: CF 0 key k reads nothing, expected 'visible'
+  ok   Bug_DropUnpublishedShadowed
+    off -> MT6 InstallFlush: MS7 LogNumberSafe: CF 0 N_c = 3 > memLog of an unflushed sealed memtable 1
+  ok   Bug_InstallOutOfOrder
+    off -> WAL4b PublishGroup: MS1 ReadLatest: CF 0 key k reads nothing, expected 'v'
+  ok   Bug_PublishEarly
+    off -> CF2 DropColumnFamily: MS1 ReadLatest: CF 1 key k reads nothing, expected 'v'
+  ok   Bug_DropDeletesNow
+    off -> SST2 IngestExternalFiles: MS1 ReadLatest: CF 0 key k reads 'old', expected 'new'
+  ok   Bug_NoFlushOverlap
+    off -> Compaction: MS1 ReadLatest: CF 0 key k reads 'old', expected 'new'
+  ok   Bug_NoGlobalSeqno
+    off -> SST2 IngestExternalFiles: MS1 ReadLatest: CF 0 key k reads 'old', expected 'new'
+  ok   Bug_LevelBelowOverlap
+    off -> SST2 IngestExternalFiles: MS4 BatchAtomic: batch 1 (seq 1..2) is visible but not inserted into every CF
+  ok   Bug_NoBlockWrites
+    off -> SST4 (one CF of a non-atomic ingestion): MS5 IngestAllOrNothing: ingestion 1 is in 1 of 2 CFs
+  ok   Bug_NonAtomicMultiIngest
+    off -> SST2 IngestExternalFiles: MS2 SnapshotRead: CF 0 key a at snapshot 1 reads '1', expected nothing
+  ok   NoSnapshotConsistency
+    off -> RecoveryDurable: acknowledged sync write 2 (b) was lost
+  ok   Bug_RetrySync
+    off -> RecoveryPrefix: write 2 survived but earlier write 1 was lost
+  ok   Bug_NoSSTCheck
+    off -> MT6 InstallFlush: MS3 NewerShadowsOlder: CF 0 key k has seq 2 in read-path component 2 below an older seq 1
+  ok   Bug_PickNonConsecutive
+    off -> SST2 IngestExternalFiles: LS1 LevelsDisjoint (MS6): CF 0 level 2 files 1 and 2 overlap
+  ok   Bug_BehindNoFitCheck
+24 tests, 0 failed
+<end of output>
+Test time =   0.45 sec
+----------------------------------------------------------
+Test Passed.
+"bugs" end time: Nov 30 04:53 IST
+"bugs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/8 Testing: random
+4/8 Test: random
+Command: "/Users/rupashree/verify_compaction/cplusrefimpl/cpp/build/test_random"
+Directory: /Users/rupashree/verify_compaction/cplusrefimpl/cpp/build
+"random" start time: Nov 30 04:53 IST
+Output:
+----------------------------------------------------------
+    default                          150 runs x 400 steps: no violation
+    avoid_flush_during_recovery      150 runs x 400 steps: no violation
+    allow_ingest_behind              150 runs x 400 steps: no violation
+    merge two memtables per flush    150 runs x 400 steps: no violation
+    recycle and archive logs         150 runs x 400 steps: no violation
+    write buffer manager, stalls     150 runs x 400 steps: no violation
+    write buffer manager, cache, across DBs 150 runs x 400 steps: no violation
+    leveled compaction               150 runs x 400 steps: no violation
+    leveled, round robin, split keys 150 runs x 400 steps: no violation
+    leveled, ingest behind           150 runs x 400 steps: no violation
+    universal compaction             150 runs x 400 steps: no violation
+    universal, ingest behind         150 runs x 400 steps: no violation
+    cache across reopens, no bump    150 runs x 400 steps: no violation
+    cache across reopens, no session key 150 runs x 400 steps: no violation
+  ok   RandomInterleavingsAllMechanismsOn
+    FixSyncAllLogs off           run 53, step 218: RecoveryDurable: acknowledged sync write 18 (k4) was lost
+    FixDirSync off               run 224, step 34: RecoveryDurable: acknowledged sync write 3 (k1) was lost
+    FixWaitInWAL6a off           run 1, step 246: MT5/MT6 flush jobs: Coverage (I4): write 22 of CF 0 is in log 13 < N_c = 14 but not in an SST
+    FixSyncClosedOnFlush off     run 167, step 21: RecoveryPrefix: write 3 survived but earlier write 1 was lost
+    FixResumeRule off            not found
+    track_and_verify_wals off    not found
+    approx_pit_check on          run 1, step 344: RecoveryOpens: WAL9 refused to open: Corruption: an SST holds data beyond the point where replay stopped
+    FixInstallInOrder off        not found
+    FixFlushOverlap off          run 3, step 265: DB9 IngestCommit: MS1 ReadLatest: CF 0 key k1 reads 'v74', expected 'i76'
+    FixGlobalSeqno off           run 1, step 144: SST2 IngestExternalFiles: MS3 NewerShadowsOlder: CF 0 key k1 has seq 9 in read-path component 2 below an older seq 0
+    FixLevelAbove off            run 1, step 144: SST2 IngestExternalFiles: MS1 ReadLatest: CF 0 key k0 reads 'v2', expected 'i34'
+    FixBlockWrites off           run 1, step 112: SST2 IngestExternalFiles: MS1 ReadLatest: CF 0 key k1 reads 'v16', expected nothing
+    FixAtomicMultiIngest off     run 1, step 144: SST4 (one CF of a non-atomic ingestion): MS5 IngestAllOrNothing: ingestion 1 is in 1 of 2 CFs
+    FixPublishAfterInserts off   run 1, step 30: WAL4b PublishGroup: MS1 ReadLatest: CF 0 key k0 reads nothing, expected 'v2'
+    FixDeferDropDelete off       run 1, step 349: CF2 DropColumnFamily: MS1 ReadLatest: CF 1 key k1 reads nothing, expected 'i33'
+    FixKeepUnpublishedShadowed off run 7, step 227: MT5/MT6 flush jobs: MS1 ReadLatest: CF 1 key k2 reads nothing, expected 'v31'
+    FixSyncRecoveredLogs off     run 5, step 387: ST1 DurablePrefix: write 41 was at or below persistedThrough 43 but was lost
+    FixResumeAtRecoveryLog off   run 37, step 266: ST1 DurablePrefix: write 27 was at or below persistedThrough 32 but was lost
+    FixScheduleFreeOnSeal off    run 1, step 335: WAL6a SwitchMemtable + WAL6b RequestFlush: BM1 ExactAccounting: active=102 but mutable memtables hold 63
+    FixFreeAfterUnpin off        run 9, step 247: SST2 IngestExternalFiles: BM1 ExactAccounting: used=0 but memtables hold 120
+    FixEndStallOnFree off        run 3, step 323: DB9 IngestCommit: BM2 NoLostWakeup: DB5 is blocked but used=102 < buffer_size=150
+    FixEndStallOnResize off      run 16, step 243: WBM reader / SetBufferSize: BM2 NoLostWakeup: DB5 is blocked but used=180 < buffer_size=250
+    FixCacheRoundUp off          run 1, step 21: WAL4a InsertGroup (one CF): BM4 CacheCovers: reserved=0 for used=38
+    FixL0Overlap off             run 1, step 71: LSM11 compactions: MS1 ReadLatest: CF 1 key k4 reads 'v6', expected 'i17'
+    FixCleanCut off              run 132, step 382: DB6 CompactWrite (outputs on disk, not yet installed): MS1 ReadLatest: CF 0 key k4 reads 'v42', expected 'i63'
+    FixOutputOverlap off         run 1, step 153: DB6 CompactWrite (outputs on disk, not yet installed): LS1 LevelsDisjoint (MS6): CF 0 level 3 files 15 and 4 overlap
+    FixSkipBusy off              run 10, step 283: DB6 CompactWrite (outputs on disk, not yet installed): LS4 Exclusive: file 4 is an input of compactions 4 and 5
+    FixSnapshotKeep off          run 18, step 285: LSM11 compactions: MS1 ReadLatest: CF 2 key k4 reads nothing, expected 'v12'
+    FixTombstoneBottom off       run 30, step 306: Compaction: MS1 ReadLatest: CF 0 key k1 reads 'v26', expected nothing
+    FixAdjacentRuns off          run 1, step 153: LSM11 compactions: MS1 ReadLatest: CF 0 key k4 reads 'v14', expected 'i23'
+    FixIngestBehindKeep off      run 60, step 253: SST2 IngestExternalFiles: MS1 ReadLatest: CF 0 key k2 reads 'i63', expected nothing
+    FixVersionRef off            run 2, step 362: Compaction: LS5 PinnedLive: file 25 of a pinned version (CF 0) was deleted
+    FixIngestSkipCompacting off  run 772, step 388: DB7 CompactInstall: LS1 LevelsDisjoint (MS6): CF 0 level 2 files 20 and 27 overlap
+    FixAtomicEdit off            run 1, step 71: DB7 InstallCompaction (first of two records): MS3 NewerShadowsOlder: CF 1 key k4 has seq 9 in read-path component 5 below an older seq 5
+    FixSyncBeforeApply off       run 1, step 71: LSM11 compactions: ST2 ManifestLive: the MANIFEST lists file 5, which is not on disk
+    FixProtectOutputs off        run 3, step 326: DB8 PurgeAllObsoleteFiles: ST3 OutputsLive: output 14 of compaction 1 was deleted before install
+    FixRecordLastSeq off         run 2, step 363: CF4 Open / WAL9 Recover: MS1 ReadLatest: CF 0 key k2 reads nothing, expected 'i76'
+    FixSyncWalBeforeIngest off   run 122, step 276: ST1 DurablePrefix: an ingested file with sequence number 13 survived, but the older write 9 was lost
+    FixStallNeedsCompaction off  run 2, step 100: CF4 Open / WAL9 Recover: ST5 StallEnds: writes are stopped on L0 or compaction debt, and no compaction can run (auto compaction is off)
+    FixSanitizeTriggers off      run 2, step 127: LSM11 compactions: ST5 StallEnds: writes are stopped on L0 or compaction debt, and no compaction is due
+    FixPendingFlush off          run 48, step 118: DB8 PurgeAllObsoleteFiles: ST3 OutputsLive: flush output 5 was deleted before install
+    FixPendingIngest off         run 10, step 285: CF4 Open / WAL9 Recover: MS1 ReadLatest: CF 0 key k4 reads nothing, expected 'i43'
+    FixSessionKey+Bump off       run 14, step 363: DB6 CompactWrite (outputs on disk, not yet installed): CH4 NoStaleBlock: key dbs105051/-/6/data0 of file 6 returned a block of another file
+    FixSessionKey+RecordBump off run 102, step 393: DB6 CompactWrite (outputs on disk, not yet installed): CH4 NoStaleBlock: key dbs106362/-/1/data0 of file 1 returned a block of another file
+    FixNoRetry off               run 8, step 212: ST1 DurablePrefix: write 37 was at or below persistedThrough 37 but was lost
+    FixSSTPastStop off           not found
+    FixConsecutivePick off       not found
+    FixBehindFits off            run 2, step 279: SST2 IngestExternalFiles: LS1 LevelsDisjoint (MS6): CF 1 level 2 files 4 and 20 overlap
+    FixL0OneFile off             not found
+    found 43 of 49
+  ok   RandomInterleavingsFindEachBug
+2 tests, 0 failed
+<end of output>
+Test time = 249.60 sec
+----------------------------------------------------------
+Test Passed.
+"random" end time: Nov 30 04:57 IST
+"random" time elapsed: 00:04:09
+----------------------------------------------------------
+
+5/8 Testing: wbm
+5/8 Test: wbm
+Command: "/Users/rupashree/verify_compaction/cplusrefimpl/cpp/build/test_wbm"
+Directory: /Users/rupashree/verify_compaction/cplusrefimpl/cpp/build
+"wbm" start time: Nov 30 04:57 IST
+Output:
+----------------------------------------------------------
+  ok   AccountingFollowsMemtableLifeCycle
+  ok   ReaderPinDelaysFreeMem
+  ok   FlushTriggerMutableOverSevenEighths
+  ok   FlushTriggerOverLimitOnlyIfHalfIsMutable
+  ok   VictimOldestLargestAndSkipPending
+  ok   StallBlocksUntilFreeMemEndsIt
+  ok   SetBufferSizeEndsStall
+  ok   CacheReservationGrowsAtOnceShrinksLate
+  ok   StrictCacheCanLeaveMemoryUncharged
+  ok   TwoDbsIdlePeerOldestStallsForever
+  ok   TwoDbsIdlePeerAcrossDBsHandsOff
+  ok   BigMemtableOldestStallsForever
+  ok   BigMemtableAcrossDBsRetriesLocally
+    off -> WAL6a SwitchMemtable + WAL6b RequestFlush: BM1 ExactAccounting: active=100 but mutable memtables hold 0
+  ok   Bug_NoScheduleFree
+    off -> MT5/MT6 flush jobs: BM1 ExactAccounting: used=0 but memtables hold 100
+  ok   Bug_FreeWhilePinned
+    off -> MT5/MT6 flush jobs: BM2 NoLostWakeup: DB1 is blocked but used=117 < buffer_size=400
+  ok   Bug_NoEndOnFree
+    off -> after SetBufferSize: BM2 NoLostWakeup: DB1 is blocked but used=468 < buffer_size=2000
+  ok   Bug_NoEndOnResize
+    off -> after BeginWriteStall: BM2 NoLostWakeup: DB1 is blocked but used=0 < buffer_size=400
+  ok   Bug_NoRecheck
+    off -> MT5/MT6 flush jobs: BM2 NoLostWakeup: DB2 is blocked but used=117 < buffer_size=400
+  ok   Bug_WakeOne
+    off -> after free: BM4 CacheCovers: reserved=0 for used=30
+  ok   Bug_CacheRoundDown
+20 tests, 0 failed
+<end of output>
+Test time =   0.63 sec
+----------------------------------------------------------
+Test Passed.
+"wbm" end time: Nov 30 04:57 IST
+"wbm" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/8 Testing: cache
+6/8 Test: cache
+Command: "/Users/rupashree/verify_compaction/cplusrefimpl/cpp/build/test_cache"
+Directory: /Users/rupashree/verify_compaction/cplusrefimpl/cpp/build
+"cache" start time: Nov 30 04:57 IST
+Output:
+----------------------------------------------------------
+  ok   DefaultShardsAreAtLeast512KB
+  ok   EvictsOldestUnpinnedFirst
+  ok   PinnedBlocksAreNeverEvicted
+  ok   StrictLimitRefusesPinnedInsert
+  ok   HighPriorityPoolSpillsAndIsEvictedLast
+  ok   HitBlockMovesToHighPool
+  ok   ReplacedPinnedEntryIsDetached
+  ok   ErasePinnedEntryFreesItAtRelease
+  ok   ShardsDoNotShareCapacity
+  ok   SetCapacityEvictsButDoesNotTrimPool
+  ok   CompactionReleaseOverCapacityEvicts
+  ok   GetFillsCacheThenHits
+  ok   CompactionDoesNotFillCache
+  ok   StrictCacheFailsReadsButNotCompaction
+  ok   UncacheErasesBlocksOfObsoleteFiles
+  ok   PinnedL0IndexReleasedWhenFileIsObsolete
+  ok   PrepopulateWarmsFlushOutputOnly
+  ok   TwoStoresShareOneCache
+  ok   WbmChargesTheSameCache
+    off -> end: CH4 NoStaleBlock: key -/s1/1/data0 of file 1 returned a block of another file
+  ok   Bug_KeyReuse
+    off -> CH2 PinSafety: eviction freed block a while it was pinned
+  ok   Bug_LookupKeepsOnLRU
+    off -> CH2 PinSafety: a replacing insert freed block k while it was pinned
+  ok   Bug_FreeReplaced
+    off -> CH3 CapacityBound: shard 0: usage=3 > capacity=2 with evictable entries
+  ok   Bug_KeepOverCap
+    off -> CH3 CapacityBound: shard 0: strict cache holds 3 > 2
+  ok   Bug_StrictAdmits
+    off -> CH7 PoolBound: shard 0: high-priority pool holds 3 > 2
+  ok   Bug_NoPoolSpill
+    off -> DB6 CompactWrite (outputs on disk, not yet installed): CH5 CompactionNoFill: shard 0: block dbs16/s1/1/data1 was inserted by a compaction read
+  ok   Bug_CompactionFills
+    off -> end: CH6 NoLeakedPin: shard 1: block dbs18/s1/1/data0 has 1 pins but 0 holders
+  ok   Bug_LeakPin
+  ok   RandomOperationsKeepInvariants
+    LookupKeepsOnLRU   CH1 ExactAccounting: shard 0: pinned or erased block k1 is on the LRU list
+    FreeReplaced       CH2 PinSafety: a replacing insert freed block k1 while it was pinned
+    KeepOverCap        CH3 CapacityBound: shard 0: usage=11 > capacity=8 with evictable entries
+    StrictAdmits       CH3 CapacityBound: shard 1: strict cache holds 6 > 4
+    NoPoolSpill        CH7 PoolBound: shard 0: high-priority pool holds 4 > 3
+    found 5 of 5
+  ok   RandomOperationsFindEachBug
+    off -> end: CH4 NoStaleBlock: key dbs19/-/3/data0 of file 3 returned a block of another file
+  ok   Bug_NoSessionKey
+  ok   CacheHitsSurviveReopen
+    off -> end: CH4 NoStaleBlock: key dbs23/-/3/data0 of file 3 returned a block of another file
+  ok   Bug_BumpNotRecorded
+32 tests, 0 failed
+<end of output>
+Test time =   1.14 sec
+----------------------------------------------------------
+Test Passed.
+"cache" end time: Nov 30 04:57 IST
+"cache" time elapsed: 00:00:01
+----------------------------------------------------------
+
+7/8 Testing: compaction
+7/8 Test: compaction
+Command: "/Users/rupashree/verify_compaction/cplusrefimpl/cpp/build/test_compaction"
+Directory: /Users/rupashree/verify_compaction/cplusrefimpl/cpp/build
+"compaction" start time: Nov 30 04:57 IST
+Output:
+----------------------------------------------------------
+  ok   LeveledL0TriggerCompactsIntoBaseLevel
+  ok   StaticTargetsGrowByTheMultiplier
+  ok   TrivialMoveKeepsTheFile
+  ok   MergeKeepsTheNewestVersionInEachSnapshotStripe
+  ok   DeletionIsDroppedOnlyAtTheBottom
+  ok   IngestBehindKeepsEveryDeletion
+  ok   CleanCutTakesFilesThatShareAKey
+  ok   ConcurrentCompactionsUseDisjointFilesAndRanges
+  ok   PinnedVersionKeepsItsFiles
+  ok   IngestionStaysAboveARunningCompaction
+  ok   WritesSlowDownThenStop
+  ok   UniversalSizeRatioFollowsTheWikiExample
+  ok   UniversalSizeAmplificationCompactsEverything
+  ok   UniversalOutputGoesJustAboveTheNextOlderRun
+    off -> 4 sorted runs instead of 1
+  ok   UniversalL0OutputIsOneFile
+    off -> LSM7-LSM9 compaction (finish): MS3 NewerShadowsOlder: CF 0 key k has seq 2 in read-path component 3 below an older seq 1
+  ok   Bug_L0PartialPick
+    off -> Compaction: MS3 NewerShadowsOlder: CF 0 key a has seq 3 in read-path component 2 below an older seq 2
+  ok   Bug_NoCleanCut
+    off -> Compaction: LS1 LevelsDisjoint (MS6): CF 0 level 1 files 2 and 1 overlap
+  ok   Bug_SkipOutputOverlap
+    off -> LSM5/LSM6 pick (start): LS4 Exclusive: file 2 is an input of compactions 1 and 2
+  ok   Bug_PickBusy
+    off -> Compaction: MS2 SnapshotRead: CF 0 key k at snapshot 2 reads nothing, expected 'v1'
+  ok   Bug_IgnoreSnapshots
+    off -> Compaction: MS1 ReadLatest: CF 0 key k reads 'old', expected nothing
+  ok   Bug_DropTombstoneEarly
+    off -> LSM7-LSM9 compaction (finish): MS3 NewerShadowsOlder: CF 0 key k has seq 23 in read-path component 3 below an older seq 2
+  ok   Bug_NonAdjacentRuns
+    off -> SST2 IngestExternalFiles: MS1 ReadLatest: CF 0 key k reads 'old', expected nothing
+  ok   Bug_IngestBehindDrop
+    off -> Compaction: LS5 PinnedLive: file 2 of a pinned version (CF 0) was deleted
+  ok   Bug_DeleteReferenced
+    off -> LSM7-LSM9 compaction (finish): LS1 LevelsDisjoint (MS6): CF 0 level 2 files 1 and 2 overlap
+  ok   Bug_IngestIntoCompaction
+25 tests, 0 failed
+<end of output>
+Test time =   1.20 sec
+----------------------------------------------------------
+Test Passed.
+"compaction" end time: Nov 30 04:57 IST
+"compaction" time elapsed: 00:00:01
+----------------------------------------------------------
+
+8/8 Testing: store
+8/8 Test: store
+Command: "/Users/rupashree/verify_compaction/cplusrefimpl/cpp/build/test_store"
+Directory: /Users/rupashree/verify_compaction/cplusrefimpl/cpp/build
+"store" start time: Nov 30 04:57 IST
+Output:
+----------------------------------------------------------
+  ok   PersistedThroughFollowsSyncAndFlush
+  ok   CompactionJobSurvivesACrashAtEveryStep
+  ok   FullPurgeKeepsTheOutputsOfARunningJob
+  ok   NoAutoCompactionMeansNoL0Stop
+  ok   TriggersAreSanitized
+  ok   IngestionSyncsTheWalFirst
+  ok   RecoveryWithoutBumpReusesAnOrphanNumberSafely
+    off -> DB7 InstallCompaction (first of two records): MS3 NewerShadowsOlder: CF 0 key a has seq 2 in read-path component 4 below an older seq 1
+  ok   Bug_SplitInstall
+    off -> LSM7-LSM9 compaction (finish): ST2 ManifestLive: the MANIFEST lists file 1, which is not on disk
+  ok   Bug_ApplyBeforeSync
+    off -> DB8 PurgeAllObsoleteFiles: ST3 OutputsLive: output 3 of compaction 1 was deleted before install
+  ok   Bug_PurgeOutputs
+    off -> CF4 Open / WAL9 Recover: ST4 FreshSeq: file 2 holds sequence number 2 but the next one to give out is 2
+  ok   Bug_NoLastSeq
+    off -> ST1 DurablePrefix: an ingested file with sequence number 3 survived, but the older write 2 was lost
+  ok   Bug_IngestNoWalSync
+    off -> MT5/MT6 flush jobs: ST5 StallEnds: writes are stopped on L0 or compaction debt, and no compaction can run (auto compaction is off)
+  ok   Bug_StallNoCompaction
+    off -> MT5/MT6 flush jobs: ST5 StallEnds: writes are stopped on L0 or compaction debt, and no compaction is due
+  ok   Bug_StopBelowTrigger
+    off -> DB8 PurgeAllObsoleteFiles: ST3 OutputsLive: flush output 1 was deleted before install
+  ok   Bug_PurgeFlushOutput
+    off -> DB9 IngestCommit: ST2 ManifestLive: the MANIFEST lists file 1, which is not on disk
+  ok   Bug_PurgeIngestCopy
+  ok   IngestionInTwoSteps
+  ok   CompactionManifestErrorStopsWrites
+  ok   IngestionIntoDroppedCfFails
+19 tests, 0 failed
+<end of output>
+Test time =   0.48 sec
+----------------------------------------------------------
+Test Passed.
+"store" end time: Nov 30 04:57 IST
+"store" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Nov 30 04:57 IST

@@ -21,13 +21,16 @@ enum class WALRecoveryMode {
 // The names are the TLA+ constants. With every switch on, every invariant holds.
 // Turning one off lets the tests reproduce the counterexample TLC found.
 struct Fixes {
-  // ---- WAL_EndToEnd.tla ----
-  bool FixSyncAllLogs = true;         // C1, WAL3b: a sync covers every live log, not only the active one
-  bool FixDirSync = true;             // C2, WAL3b: the first sync of a new log also syncs its directory
-  bool FixWaitPendingInserts = true;  // F4, WAL6a/MT4: a switch waits for logged-but-not-inserted
-                                      //     writes (MemSST.tla calls this FixSealWaitsInserts)
-  bool FixSyncClosedOnFlush = true;   // F7, WAL7a: a multi-CF flush first syncs closed logs
-  bool FixResumeRule = true;          // F8, WAL9: PIT replay resumes when a later log continues the sequence
+  // ---- WAL_Algorithms.tla (wal/tla/algorithms/) ----
+  bool FixNoRetry = true;             // WAL3b: a failed fsync sets bgError and is never retried
+  bool FixSyncAllLogs = true;         // WAL3b: a sync covers every live log, not only the active one
+  bool FixDirSync = true;             // WAL3b/WAL7a: the first sync of a new log also syncs its directory
+  bool FixWaitInWAL6a = true;         // WAL6a: a switch waits until every logged write is in its
+                                      //     memtable (MemSST.tla: FixSealWaitsInserts)
+  bool FixSyncClosedOnFlush = true;   // WAL7a: a multi-CF flush first syncs closed logs
+  bool FixResumeRule = true;          // WAL9: PIT replay resumes when a later record continues the sequence
+  // FixPredecessorCheck is the option track_and_verify_wals below.
+  bool FixSSTPastStop = true;         // WAL9: recovery fails if an SST holds a write past the stop point
   // ---- MemSST.tla ----
   bool FixInstallInOrder = true;      // MT6: flush results are installed in seal order
   bool FixFlushOverlap = true;        // SST2 (3): flush memtables that overlap an ingested file first
@@ -37,8 +40,11 @@ struct Fixes {
   bool FixAtomicMultiIngest = true;   // SST4: every CF of one ingestion is installed in one MANIFEST edit
   bool FixPublishAfterInserts = true; // WAL4b: a group is published only after all its inserts
   bool FixDeferDropDelete = true;     // CF2/CF3: a dropped CF's data stays until its last handle goes
-  // ---- found by the C++ random simulator (not in the TLA+ models) ----
+  bool FixConsecutivePick = true;     // MT5: a job picks only a run of consecutive Sealed memtables
+  bool FixBehindFits = true;          // SST3: an ingest_behind file that overlaps the bottom level fails
   bool FixKeepUnpublishedShadowed = true;  // MT5: keep a version shadowed only by an unpublished one
+                                           //     (found by the C++ simulator, now in MemSST.tla)
+  // ---- found by the C++ random simulator (not in the TLA+ models) ----
   bool FixSyncRecoveredLogs = true;    // WAL9: sync the replayed logs before installing what was built from them
   bool FixResumeAtRecoveryLog = true;  // WAL9: resume at a log that an earlier recovery started at this cut
   // ---- WBM.tla (write buffer manager) ----
@@ -54,7 +60,8 @@ struct Fixes {
   // ---- BlockCache.tla (block cache) ----
   // Read from Options::fix (table reader side). The switches inside the cache are
   // in BlockCache::fix (CacheFixes).
-  bool FixUniqueKey = true;           // BC10: cache keys start with the DB session id, not only the file number
+  bool FixUniqueKey = true;           // BC10: the cache key holds the store id (IDENTITY)
+  bool FixSessionKey = true;          // BC10: the cache key holds the session that wrote the file
   bool FixCompactionNoFill = true;    // BC9: compaction reads with fill_cache = false
   bool FixReleaseOnClose = true;      // BC9: a block holder releases its pin when it goes away
   // ---- LSMTree.tla (compaction) ----
@@ -67,17 +74,24 @@ struct Fixes {
   bool FixAdjacentRuns = true;        // LSM6: universal merges only runs next to each other in age
   bool FixIngestBehindKeep = true;    // LSM7: with allow_ingest_behind, never drop a deletion
   bool FixVersionRef = true;          // LSM10: delete an obsolete file only when no version uses it
+  bool FixL0OneFile = true;           // LSM8: a universal output to L0 is one file (one sorted run)
   bool FixIngestSkipCompacting = true;  // SST3: an ingested file stays above a range a compaction writes
   // ---- RocksDBStore.tla (the whole store) ----
   bool FixAtomicEdit = true;          // DB7: a compaction is one MANIFEST record (delete inputs, add outputs)
   bool FixSyncBeforeApply = true;     // DB7: the record is synced before the new version is used
-  bool FixProtectOutputs = true;      // DB8: a full purge keeps every number >= the oldest pending output
+  bool FixProtectOutputs = true;      // DB5/DB8: a compaction's first output number is in T.pending, and a
+                                      //     full purge keeps every number >= the oldest pending one
+                                      //     (LSMTree.tla calls this FixPendingOutputs)
+  bool FixPendingFlush = true;        // DB4/DB8: a flush's file number is in T.pending
+  bool FixPendingIngest = true;       // DB9/DB8: an ingested file's number is in T.pending
   bool FixRecordLastSeq = true;       // DB9: the ingestion's record carries the last sequence number
   bool FixSyncWalBeforeIngest = true; // DB9: sync the WAL before installing an ingested file
                                       //      (RocksDB does not; see rocksdb_store/README.md)
   bool FixStallNeedsCompaction = true;  // DB10: stop writes on L0 or debt only if auto compaction is on
   bool FixSanitizeTriggers = true;    // DB1: stop >= slowdown >= level0_file_num_compaction_trigger
   bool FixBumpFileNumber = true;      // DB1: recovery sets the next file number past every file on disk
+  bool FixRecordBump = true;          // DB1: ... and writes that number to the MANIFEST before deleting
+                                      //     orphans (found by the C++ simulator; not in RocksDBStore.tla)
 };
 
 // RocksDB: compaction_style. Only leveled and universal are in scope.
@@ -175,6 +189,10 @@ struct Options {
   Ghost* ghost = nullptr;
   bool check_invariants = false;   // check every invariant after every step
   bool abort_on_violation = false; // abort() at the first violation (assert-like)
+  // Also report ST5 when a hard bgError stops writes for good (RocksDBStore.tla
+  // MC_Bug_ErrorStopsForever). Off by default, since the algorithms have no step that
+  // clears it.
+  bool check_error_stall = false;
 
   // When true, the convenience calls (Put, Write, Flush, Ingest) run scheduled flush
   // jobs and log purges right away, like a background thread that never lags. Tests

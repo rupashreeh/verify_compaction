@@ -1,0 +1,9 @@
+basic 1 0.485567
+crash 1 9.90708
+bugs 1 0.448988
+random 1 249.595
+wbm 1 0.63393
+cache 1 1.1356
+compaction 1 1.20271
+store 1 0.479387
+---

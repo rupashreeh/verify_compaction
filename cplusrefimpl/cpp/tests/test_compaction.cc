@@ -288,14 +288,14 @@ TEST(WritesSlowDownThenStop) {  // LSM12
     CHECK_OK(f.db->InstallFlush(f.cf[0]));
   };
   flush("a");
-  CHECK(f.db->tree.GetStallState() == StallState::kGo);
+  CHECK(f.db->tree.StallState() == StallState::kGo);
   flush("b");
-  CHECK(f.db->tree.GetStallState() == StallState::kDelay);
+  CHECK(f.db->tree.StallState() == StallState::kDelay);
   flush("c");
-  CHECK(f.db->tree.GetStallState() == StallState::kStop);
+  CHECK(f.db->tree.StallState() == StallState::kStop);
   CHECK(!f.db->accepting);
   CHECK_OK(f.db->CompactLevel(f.cf[0], 0));
-  CHECK(f.db->tree.GetStallState() == StallState::kGo);
+  CHECK(f.db->tree.StallState() == StallState::kGo);
   CHECK(f.db->accepting);
   CHECK(f.Clean());
 }
@@ -364,6 +364,32 @@ TEST(UniversalOutputGoesJustAboveTheNextOlderRun) {  // LSM6 placement
   CHECK_OK(f.db->CompactFinish(id));
   CHECK(Files(*f.db, f.cf[0], 3) >= 1);
   CHECK(f.Clean());
+}
+
+TEST(UniversalL0OutputIsOneFile) {  // LSM8, FixL0OneFile (finding O1 of LSMTree.tla)
+  // With num_levels = 1 each L0 file is a sorted run. A cut L0 output would turn
+  // one merged run into several runs. No safety invariant fails: the files are
+  // key-disjoint and reads stay right. It is a shape check, as in the model.
+  auto runs = [](bool fix) {
+    Fixture f;
+    f.opts.compaction_style = CompactionStyle::kUniversal;
+    f.opts.level0_file_num_compaction_trigger = 2;
+    f.opts.compaction_options_universal.max_size_amplification_percent = 1 << 20;
+    f.opts.num_levels = 1;
+    f.opts.target_file_size_base = 30;
+    f.opts.write_buffer_size = 1 << 20;
+    f.opts.fix.FixL0OneFile = fix;
+    if (!f.Open().ok()) std::abort();
+    FlushKeys(f, "a", 4);
+    FlushKeys(f, "b", 4);
+    uint64_t id = f.db->CompactStart(f.cf[0]);
+    if (id == 0 || !f.db->CompactFinish(id).ok() || !f.Clean()) std::abort();
+    return RunSizes(*f.db, f.cf[0]).size();
+  };
+  CHECK(runs(true) == 1);
+  size_t off = runs(false);
+  std::printf("    off -> %zu sorted runs instead of 1\n", off);
+  CHECK(off > 1);
 }
 
 // ============================================================ part 2: one test per mechanism

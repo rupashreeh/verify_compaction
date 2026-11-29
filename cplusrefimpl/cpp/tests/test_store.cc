@@ -273,4 +273,86 @@ TEST(Bug_StopBelowTrigger) {  // MC_Bug_StopBelowTrigger -> ST5 StallEnds
              }));
 }
 
+// ============================================================ RocksDBStore.tla (2026-11-23)
+
+TEST(Bug_PurgeFlushOutput) {  // FixPendingFlush -> ST3 OutputsLive
+  CHECK(Both("ST3 OutputsLive", [](Options& o) { o.fix.FixPendingFlush = false; },
+             [](Fixture& f) {
+               f.opts.inline_background = false;
+               if (!f.Open().ok()) return;
+               f.db->Put({}, f.cf[0], "a", "1");
+               f.db->Flush(f.cf[0]);                  // WAL6a + WAL6b only
+               uint64_t j = f.db->FlushStart(f.cf[0]);
+               f.db->FlushFinish(j);                  // the file is on disk, in no version
+               f.db->PurgeAllObsoleteFiles();         // DB8: without T.pending it is deleted
+               f.db->InstallFlush(f.cf[0]);
+             }));
+}
+
+TEST(Bug_PurgeIngestCopy) {  // FixPendingIngest -> ST2 ManifestLive
+  CHECK(Both("ST2 ManifestLive", [](Options& o) { o.fix.FixPendingIngest = false; },
+             [](Fixture& f) {
+               if (!f.Open().ok()) return;
+               WriteExternal(f.env, "ext/1.sst", {{"x", "1"}});
+               Status s;
+               uint64_t id = f.db->IngestPrepare({IngestArg{f.cf[0], {"ext/1.sst"}, {}}}, &s);  // copies
+               if (!s.ok()) return;
+               f.db->PurgeAllObsoleteFiles();  // DB8: without T.pending the copy is deleted
+               f.db->IngestCommit(id);         // and the MANIFEST then lists a missing file
+             }));
+}
+
+TEST(IngestionInTwoSteps) {  // DB9 IngestPrepare, then writes, then IngestCommit
+  Fixture f;
+  CHECK_OK(f.Open());
+  WriteExternal(f.env, "ext/1.sst", {{"x", "1"}});
+  Status s;
+  uint64_t id = f.db->IngestPrepare({IngestArg{f.cf[0], {"ext/1.sst"}, {}}}, &s);
+  CHECK_OK(s);
+  CHECK_OK(f.db->Put({}, f.cf[0], "x", "0"));  // writes go on while the copy is prepared
+  CHECK_OK(f.db->PurgeAllObsoleteFiles());     // T.pending keeps the copy
+  CHECK_OK(f.db->IngestCommit(id));            // overlaps the memtable: flush, then a new seqno
+  CHECK(f.Get(f.cf[0], "x") == "1");
+  CHECK(f.Clean());
+}
+
+TEST(CompactionManifestErrorStopsWrites) {  // DB7 InstallCompactionFail; MC_Bug_ErrorStopsForever
+  Fixture f;
+  Trigger2(f.opts);
+  f.opts.check_error_stall = true;  // report ST5 for a bgError that only a reopen clears
+  CHECK_OK(f.Open());
+  TwoL0Files(f);
+  uint64_t id = f.db->CompactStart(f.cf[0]);
+  CHECK(id != 0);
+  CHECK_OK(f.db->CompactWrite(id));
+  f.env.InjectFault(SimEnv::Op::kAppend, "MANIFEST", 1);
+  CHECK(!f.db->CompactInstall(id).ok());           // the MANIFEST write fails
+  CHECK(f.db->wal.bgError && !f.db->accepting);    // bgError stops writes (DB10)
+  CHECK(!f.db->Put({}, f.cf[0], "c", "3").ok());
+  CHECK(!f.db->Resume().ok());                     // a hard error: Resume does not clear it
+  CHECK(f.Violated("ST5 StallEnds: bgError"));     // the gap TLC found (P7)
+  f.ghost.violations.clear();
+  CHECK_OK(f.Crash(false));                        // only a reopen clears it
+  CHECK(f.db->accepting);
+  CHECK_OK(f.db->Put({}, f.cf[0], "c", "3"));
+  CHECK(f.Get(f.cf[0], "a") == "2" && f.Get(f.cf[0], "c") == "3");
+  CHECK(f.Clean());
+}
+
+TEST(IngestionIntoDroppedCfFails) {  // DB9: a CF dropped between prepare and commit
+  Fixture f;
+  CHECK_OK(f.Open());
+  CfId a;
+  CHECK_OK(f.db->CreateColumnFamily("a", &a));
+  CHECK_OK(f.db->Put({}, a, "x", "0"));
+  WriteExternal(f.env, "ext/1.sst", {{"x", "1"}});
+  Status s;
+  uint64_t id = f.db->IngestPrepare({IngestArg{a, {"ext/1.sst"}, {}}}, &s);
+  CHECK_OK(s);
+  CHECK_OK(f.db->DropColumnFamily(a));  // the handle stays open, so reads still work
+  CHECK(f.db->IngestCommit(id).IsInvalidArgument());  // the C++ used to commit it
+  CHECK(f.Get(a, "x") == "0");
+  CHECK(f.Clean());
+}
+
 int main() { return testing::RunAll(); }

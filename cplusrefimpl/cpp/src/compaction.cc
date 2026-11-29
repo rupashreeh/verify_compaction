@@ -334,7 +334,7 @@ uint64_t LsmTree::CompactStart(CfId c, int manualLevel) {
                 : PickLeveled(c, &C, manualLevel);
   if (!ok) return 0;
   C.id = nextCompactionId++;
-  C.minOut = CapturePendingOutput();  // DB8: a full purge keeps every number from here on
+  if (opts.fix.FixProtectOutputs) C.minOut = CapturePendingOutput();  // DB8: a full purge keeps every number from here on
   for (auto& [l, f] : C.inputs) f->beingCompacted = true;
   compactions[C.id] = C;
   return C.id;
@@ -439,7 +439,7 @@ Status LsmTree::CompactWrite(uint64_t id) {
   if (!s.ok()) return abort(s);
   // LSM8: cut at the target size of L_o, never between two versions of one key
   uint64_t target = UINT64_MAX;
-  if (C.outLevel > 0) {
+  if (C.outLevel > 0 || !opts.fix.FixL0OneFile) {  // an L0 output is never cut (FixL0OneFile)
     double t = static_cast<double>(opts.target_file_size_base);
     for (int l = 1; l < C.outLevel; l++) t *= std::max(1, opts.target_file_size_multiplier);
     target = static_cast<uint64_t>(t);
@@ -466,7 +466,8 @@ Status LsmTree::CompactWrite(uint64_t id) {
     f->ComputeBounds();
     f->largestLoggedSeq = logged;
     f->epoch = C.outLevel == 0 ? C.outEpoch : nextEpoch++;
-    s = env->WriteFileDurably(f->path, EncodeSst(f->entries, 0));
+    f->session = sessionId;
+    s = env->WriteFileDurably(f->path, EncodeSst(f->entries, 0, f->session));
     if (!s.ok()) {
       env->Delete(f->path);
       return abort(s);
@@ -525,7 +526,9 @@ Status LsmTree::CompactInstall(uint64_t id) {
   }
   done();
   if (!s.ok()) {
+    // DB7 InstallCompactionFail: bgError is set, the job ends, its outputs go
     for (auto& o : C.outs) env->Delete(o->path);
+    if (wal) wal->SetBgError(s, false);
     return s;
   }
   if (ghost) ghost->OnCompactionDropped(C.c, C.dropped);
@@ -641,7 +644,7 @@ Status LsmTree::PurgeAllObsoleteFiles() {
     unsigned long long n = 0;
     if (std::sscanf(p.c_str(), "sst/%llu.sst", &n) != 1) continue;
     if (live.count(n)) continue;
-    if (opts.fix.FixProtectOutputs && n >= minPending) continue;
+    if (n >= minPending) continue;  // f < MinPending (T.pending)
     s = env->Delete(p);
     if (!s.ok()) return s;
   }

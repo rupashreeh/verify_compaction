@@ -1,5 +1,7 @@
 #include "memtable.h"
 
+#include "block_cache.h"
+
 #include <algorithm>
 
 #include "write_buffer_manager.h"
@@ -103,7 +105,7 @@ void SstFile::ComputeBounds() {
 
 static const char kSstMagic[9] = "LSMSST01";
 
-std::string EncodeSst(const std::vector<Entry>& entries, SeqNo globalSeqno) {
+std::string EncodeSst(const std::vector<Entry>& entries, SeqNo globalSeqno, const std::string& session) {
   std::string out(kSstMagic, 8);
   PutFixed64(&out, globalSeqno);
   std::string body;
@@ -114,12 +116,14 @@ std::string EncodeSst(const std::vector<Entry>& entries, SeqNo globalSeqno) {
     body.push_back(static_cast<char>(e.type));
     PutStr(&body, e.value);
   }
+  PutStr(&body, session);
   out += body;
   PutFixed32(&out, Crc32(body));
   return out;
 }
 
-Status DecodeSst(const std::string& data, std::vector<Entry>* entries, SeqNo* globalSeqno) {
+Status DecodeSst(const std::string& data, std::vector<Entry>* entries, SeqNo* globalSeqno,
+                 std::string* session) {
   if (data.size() < 24 || data.compare(0, 8, kSstMagic) != 0) return Status::Corruption("bad sst magic");
   uint32_t crc;
   std::memcpy(&crc, data.data() + data.size() - 4, 4);
@@ -136,6 +140,9 @@ Status DecodeSst(const std::string& data, std::vector<Entry>* entries, SeqNo* gl
     e.type = static_cast<ValueType>(t);
     entries->push_back(std::move(e));
   }
+  std::string sess;
+  if (!r.Str(&sess)) return Status::Corruption("sst without a session id");
+  if (session) *session = sess;
   return Status::OK();
 }
 
@@ -147,7 +154,7 @@ Status LoadSst(SimEnv* env, const std::string& path, uint64_t number, std::share
   f->number = number;
   f->path = path;
   SeqNo g;
-  s = DecodeSst(data, &f->entries, &g);
+  s = DecodeSst(data, &f->entries, &g, &f->session);
   if (!s.ok()) return s;
   if (f->entries.empty()) return Status::Corruption("empty sst " + path);
   if (g > 0) f->ApplyGlobalSeqno(g);
@@ -177,7 +184,8 @@ Status SstFileWriter::Add(const std::string& k, ValueType t, const std::string& 
 Status SstFileWriter::Finish() {
   if (entries_.empty()) return Status::InvalidArgument("the file has no entries");
   open_ = false;
-  return env_->WriteFileDurably(path_, EncodeSst(entries_, 0));  // global seqno field = 0
+  if (session_.empty()) session_ = BlockCache::NewSessionId();
+  return env_->WriteFileDurably(path_, EncodeSst(entries_, 0, session_));  // global seqno field = 0
 }
 
 }  // namespace lsm

@@ -178,27 +178,41 @@ Status Wal::Admit(WriteGroup& G) {
   // WAL5: may force a flush now
   Status s = CheckWALPressure();
   if (!s.ok()) return s;
-  // memory pressure: the write buffer manager (WBM4)
+  // if B.ShouldFlush(): S <- B.PickVictims(T); SwitchMemtable(S); RequestFlush(S)
   if (B && B->ShouldFlush()) {
     auto victims = T_->PickWbmVictims();
     if (!victims.empty()) {
-      s = RequestFlush(victims, FlushCause::kWriteBufferManager);  // WAL6b
+      s = SwitchMemtable(victims);  // WAL6a
       if (!s.ok()) return s;
+      RequestFlush(victims, FlushCause::kWriteBufferManager);  // WAL6b
       B->wbmFlushes++;
     }
   }
-  // memtables marked full by WAL4a
-  std::vector<CfId> marked;
-  for (auto& r : F)
-    if (r.cause == FlushCause::kMemtableFull && r.st == FlushReqState::kMarked) marked.push_back(r.c);
-  for (CfId c : marked) {
-    if (!T_->IsLive(c)) continue;
-    s = RequestFlush({c}, FlushCause::kMemtableFull);  // WAL6b
+  // for each CF c with T.MemtableFull(c) (MT3 ShouldFlush): SwitchMemtable({c}); RequestFlush({c})
+  for (CfId c : T_->CFs()) {
+    if (!T_->MemtableFull(c)) continue;
+    s = SwitchMemtable({c});  // WAL6a
     if (!s.ok()) return s;
+    RequestFlush({c}, FlushCause::kMemtableFull);  // WAL6b
   }
-  // write stalls
-  StallState v = T_->GetStallState();
-  if (v == StallState::kStop) {
+  // u <- T.StallState(); v <- B.StallState() (WBM5, below)
+  StallState u = T_->StallState();
+  if (u == StallState::kDelay) {
+    // Delay: a noSlowdown write fails with Incomplete; any other sleeps once (a
+    // stutter here) and goes on, unless B says Stop.
+    bool any = false;
+    for (auto& b : G.batches) {
+      if (b->stage != BatchStage::kQueued) continue;
+      if (b->o.noSlowdown) {
+        b->stage = BatchStage::kFailed;
+        b->result = Status::Incomplete("write delayed");
+      } else {
+        any = true;
+      }
+    }
+    if (!any) return Status::Incomplete("write delayed");
+  }
+  if (u == StallState::kStop) {
     bool any = false;
     for (auto& b : G.batches) {
       if (b->stage != BatchStage::kQueued) continue;
@@ -252,9 +266,12 @@ Status Wal::WbmWait(WriteGroup& G) {
     if (B->ShouldStall()) {
       auto victims = T_->PickWbmVictims();
       if (!victims.empty()) {
-        Status s = RequestFlush(victims, FlushCause::kWriteBufferManager);  // WAL6b
+        Status s = SwitchMemtable(victims);  // WAL6a
         if (!s.ok() && !s.IsBusy()) return s;
-        if (s.ok()) B->wbmFlushes++;
+        if (s.ok()) {
+          RequestFlush(victims, FlushCause::kWriteBufferManager);  // WAL6b
+          B->wbmFlushes++;
+        }
       }
     }
     return WbmStallWrites(G);
@@ -355,8 +372,18 @@ Status Wal::SyncLog(LogFile& l) {
   if (l.syncedPos < p) {
     s = env_->Sync(l.path);
     if (!s.ok()) {
-      SetBgError(s, false);  // never retried as success
-      return s;
+      if (opts_.fix.FixNoRetry) {
+        SetBgError(s, false);  // never retried
+        return s;
+      }
+      // Without FixNoRetry the error is ignored and the sync is tried again. The OS
+      // has already dropped the dirty data (SimEnv lostAt), so the retry reports
+      // success for bytes that are not on disk.
+      s = env_->Sync(l.path);
+      if (!s.ok()) {
+        SetBgError(s, false);
+        return s;
+      }
     }
   }
   if (!l.dirSynced && opts_.fix.FixDirSync) {  // C2
@@ -369,6 +396,8 @@ Status Wal::SyncLog(LogFile& l) {
 
 // ============================================================ WAL3b SyncWALs
 Status Wal::SyncWALs() {
+  // WAL3b needs ~bgError: after a failed fsync nothing may claim the log is on disk
+  if (bgError && !bgErrorSoft) return bgStatus;
   // for each live log with syncedPos < flushedPos, in increasing number (C1);
   // without FixSyncAllLogs only the active log is synced
   for (auto& l : L) {
@@ -405,7 +434,6 @@ Status Wal::InsertBatchCf(WriteGroup& G, size_t i, CfId c) {
     M->Insert(Entry{op.key, b->firstSeq + j, op.type, op.value}, b->stage == BatchStage::kLogged);  // MT1
   }
   b->insertedCfs.insert(c);
-  if (M->ShouldFlush()) AddRequest(c, FlushCause::kMemtableFull, FlushReqState::kMarked);  // MT3
   if (opts_.ghost) opts_.ghost->OnInsert(*b, c);
   return Status::OK();
 }
@@ -457,15 +485,12 @@ Status Wal::CheckWALPressure() {
   std::set<CfId> S;  // CFs that still need l0
   for (CfId c : T_->CFs())
     if (T_->LogNumber(c) <= l0->num) S.insert(c);
-  // wait until no logged batch is waiting to be inserted (I3)
-  if (opts_.fix.FixWaitPendingInserts && PendingInserts()) return Status::Busy("WAL5 waits for pending inserts");
-  gettingFlushed.insert(l0->num);
+  // The wait lives in WAL6a (FixWaitInWAL6a). The step engine returns Busy there
+  // and changes nothing, so l0 is marked only once the switch has happened.
   Status s = SwitchMemtable(S);  // WAL6a
   if (!s.ok()) return s;
-  for (CfId c : S) {
-    AddRequest(c, FlushCause::kWALPressure, FlushReqState::kRequested);
-    T_->ScheduleFlush(c, FlushCause::kWALPressure);
-  }
+  gettingFlushed.insert(l0->num);  // mark l0 as being flushed
+  RequestFlush(S, FlushCause::kWALPressure);  // WAL6b
   return Status::OK();
 }
 
@@ -508,8 +533,12 @@ Status Wal::NewLog(LogNum num, bool syncDir, bool afterRecovery, SeqNo recoveryC
 }
 
 Status Wal::SwitchMemtable(const std::set<CfId>& S) {
-  // pre: no batch is between AppendGroup and InsertGroup (I3)
-  if (opts_.fix.FixWaitPendingInserts && PendingInserts()) return Status::Busy("WAL6a waits for pending inserts");
+  // After a hard error nothing is switched or flushed (every caller in
+  // WAL_Algorithms.tla requires ~bgError). A write whose sync failed is in the log
+  // but in no memtable, so an idle CF must not move its log number past that log.
+  if (bgError && !bgErrorSoft) return bgStatus;
+  // wait until every logged write is in its memtable (no old write in a new memtable)
+  if (opts_.fix.FixWaitInWAL6a && PendingInserts()) return Status::Busy("WAL6a waits for pending inserts");
   // This is the only caller of T.SealMutable (K1).
   if (a->numRecords > 0) {  // rotate only a non-empty log
     Status s = NewLog(a->num + 1, false);
@@ -529,19 +558,13 @@ Status Wal::SwitchMemtable(const std::set<CfId>& S) {
 }
 
 // ============================================================ WAL6b RequestFlush
-Status Wal::RequestFlush(const std::set<CfId>& S, FlushCause cause) {
-  Status s = SwitchMemtable(S);  // WAL6a
-  if (!s.ok()) return s;
+void Wal::RequestFlush(const std::set<CfId>& S, FlushCause cause) {
+  // called right after SwitchMemtable(S); only CFs with frozen memtables need a flush
   for (CfId c : S) {
-    F.erase(std::remove_if(F.begin(), F.end(),
-                           [&](const FlushRequest& r) {
-                             return r.c == c && r.cause == cause && r.st == FlushReqState::kMarked;
-                           }),
-            F.end());
-    AddRequest(c, cause, FlushReqState::kRequested);
-    T_->ScheduleFlush(c, cause);
+    if (!T_->IsLive(c) || !T_->HasUnflushed(c)) continue;
+    AddRequest(c, cause, FlushReqState::kRequested);  // F <- F + {(c, Requested)}
+    T_->ScheduleFlush(c, cause);                     // unless one is already pending for c
   }
-  return Status::OK();
 }
 
 // ============================================================ WAL7a BeforeFlushInstall
@@ -676,7 +699,8 @@ Status Wal::Recover(bool ro) {
             cut = next - 1;
             badLog = num;
           }
-          break;
+          if (x.kind == LogRecord::kIncomplete) break;  // nothing readable follows
+          continue;  // a later record that starts at next resumes replay
         } else {
           return Status::Corruption("damaged log record in " + path);  // Absolute, or damage before the tail
         }
@@ -734,7 +758,7 @@ Status Wal::Recover(bool ro) {
   lastRecovery = RecoveryInfo{stop, cut, badLog, replayed, flushedMid};
 
   // an SST holds data beyond the stopping point
-  if (stop) {
+  if (stop && opts_.fix.FixSSTPastStop) {
     bool bad = opts_.approx_pit_check ? T_->ApproxCheckFails(badLog) : T_->AnySstAbove(cut);
     if (bad) return Status::Corruption("an SST holds data beyond the point where replay stopped");
   }

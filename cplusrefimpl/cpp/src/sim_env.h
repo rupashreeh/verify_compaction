@@ -10,6 +10,7 @@
 // was never synced may vanish entirely. This matches the Crash and SettleLog
 // actions of WAL_EndToEnd.tla, at the byte level.
 #pragma once
+#include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
@@ -24,6 +25,10 @@ class SimEnv {
     std::string data;
     size_t synced = 0;
     bool dirSynced = false;
+    // A failed fsync makes the OS drop the dirty pages and mark them clean. Bytes
+    // from lostAt on may then be missing after a power failure, even if a later
+    // fsync reports success (WAL_Algorithms.tla: lostAt, FixNoRetry).
+    size_t lostAt = SIZE_MAX;
   };
 
   bool Exists(const std::string& path) const { return files_.count(path) > 0; }
@@ -59,6 +64,7 @@ class SimEnv {
   // The next `count` operations of the given kind on a path that starts with `prefix` fail.
   enum class Op { kAppend, kSync };
   void InjectFault(Op op, const std::string& prefix, int count = 1) { faults_.push_back({op, prefix, count}); }
+  void ClearFaults() { faults_.clear(); }
 
   size_t syncCount = 0, dirSyncCount = 0;  // for tests that check I/O was done
 

@@ -28,8 +28,9 @@
 //   DB6 RunCompactionJob      DB::CompactWrite (LSM7, LSM8)
 //   DB7 InstallCompaction     DB::CompactInstall (LSM9)
 //   DB8 PurgeObsoleteFiles    DB::ReleaseVersion (obsolete list), DB::PurgeAllObsoleteFiles (full scan)
-//   DB9 IngestExternalFile    DB::IngestExternalFiles (SST2 to SST4)
-//   DB10 UpdateWriteStall     DB::UpdateWriteStall, LsmTree::GetStallState (LSM12)
+//   DB9 IngestExternalFile    DB::IngestPrepare, DB::IngestCommit (SST2 to SST4);
+//                             DB::IngestExternalFiles runs both
+//   DB10 UpdateWriteStall     DB::UpdateWriteStall, LsmTree::StallState (LSM12)
 //   DB11 Close                DB::Close
 #pragma once
 #include "db.h"

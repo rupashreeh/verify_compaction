@@ -1,0 +1,2 @@
+/usr/bin/ar qc liblsm.a CMakeFiles/lsm.dir/src/block_cache.cc.o CMakeFiles/lsm.dir/src/compaction.cc.o CMakeFiles/lsm.dir/src/db.cc.o CMakeFiles/lsm.dir/src/ghost.cc.o CMakeFiles/lsm.dir/src/lsm_tree.cc.o CMakeFiles/lsm.dir/src/manifest.cc.o CMakeFiles/lsm.dir/src/memtable.cc.o CMakeFiles/lsm.dir/src/sim_env.cc.o CMakeFiles/lsm.dir/src/table_reader.cc.o CMakeFiles/lsm.dir/src/wal.cc.o CMakeFiles/lsm.dir/src/write_buffer_manager.cc.o
+/usr/bin/ranlib liblsm.a

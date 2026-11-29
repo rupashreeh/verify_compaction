@@ -102,7 +102,7 @@ struct WriteGroup {
 
 // ---- flush requests (F) ----------------------------------------------------
 enum class FlushCause { kMemtableFull, kWriteBufferManager, kWALPressure, kManual, kIngest, kRecovery };
-enum class FlushReqState { kMarked, kRequested, kCommitted };
+enum class FlushReqState { kRequested, kCommitted };
 struct FlushRequest {
   CfId c;
   FlushCause cause;
@@ -131,7 +131,7 @@ class Wal {
   Status PublishGroup(WriteGroup& G);                // WAL4b
   Status CheckWALPressure();                         // WAL5
   Status SwitchMemtable(const std::set<CfId>& S);    // WAL6a
-  Status RequestFlush(const std::set<CfId>& S, FlushCause cause);  // WAL6b
+  void RequestFlush(const std::set<CfId>& S, FlushCause cause);    // WAL6b (after WAL6a)
   Status BeforeFlushInstall(const std::set<CfId>& S);              // WAL7a
   void AfterFlushInstall(const std::set<CfId>& S,
                          const std::vector<std::shared_ptr<MemTable>>& mems);  // WAL7b
@@ -150,6 +150,9 @@ class Wal {
   bool UnpublishedFor(CfId c) const;
   bool AnyUnpublished() const;
   LogFile* Find(LogNum n) const;
+  // bgError: a log write or sync failed (hard), a MANIFEST write failed (hard), or a
+  // flush failed (soft: Resume clears it). Either kind stops writes (WAL1, DB10).
+  void SetBgError(const Status& s, bool soft);
   LogNum ActiveNum() const { return a ? a->num : 0; }
   void Forget(const WriteGroup& G);  // removes G from Q
 
@@ -177,7 +180,6 @@ class Wal {
  private:
   Status NewLog(LogNum num, bool syncDir, bool afterRecovery = false, SeqNo recoveryCut = 0);
   Status SyncLog(LogFile& l);
-  void SetBgError(const Status& s, bool soft);
   void AddRequest(CfId c, FlushCause cause, FlushReqState st);
 
   SimEnv* env_;

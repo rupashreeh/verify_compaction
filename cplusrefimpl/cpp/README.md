@@ -16,7 +16,7 @@ This is a C++17 implementation of the main parts of an LSM-tree key–value stor
 - the **whole store** (`RocksDBStore`) that composes all of them: recovery, the compaction job in
   three steps, file deletion, ingestion, and write stalls, algorithms DB1 to DB11.
 
-The code follows six TLA+ specifications. `WAL_EndToEnd.tla` describes the WAL. `MemSST.tla`
+The code follows six TLA+ specifications. `WAL_Algorithms.tla` describes the WAL. `MemSST.tla`
 describes memtables, column families, and SST files. `WBM.tla` describes the write buffer manager.
 `BlockCache.tla` describes the block cache. `LSMTree.tla` describes compaction. `RocksDBStore.tla`
 describes the store that composes them. Every C++ function names the algorithm step it
@@ -27,6 +27,49 @@ shows that the matching invariant then fails, just as TLC found.
 
 The goal is a faithful, testable reference, not a fast store. It runs in one thread, keeps
 everything in memory, and writes to a simulated disk that can crash.
+
+## What changed on 2026-11-27
+
+The code was last changed on 2026-11-17. Since then the six TLA+ specifications changed, and this
+update brings the code back in line with them. The old code is kept in `old/cpp_2026-11-17/`.
+Nine new switches came with the specs; each has an on/off test (see the switch table below).
+
+- **WAL** (`WAL_Algorithms.tla`, WAL1 to WAL9).
+  - WAL1 Admit now runs its checks in the spec's order: WAL pressure, the write buffer manager's
+    flush, full memtables, then `T.StallState()`. A slowdown (`Delay`) makes a write with
+    `no_slowdown` fail with `Incomplete`. The WBM5 stall comes last.
+  - WAL5 marks a CF as being flushed only after its switch succeeds.
+  - WAL6b `RequestFlush` no longer switches memtables itself. Every caller now calls
+    `SwitchMemtable`, then `RequestFlush`, which only asks for CFs that hold unflushed data.
+  - A failed fsync is never retried (`FixNoRetry`). The simulated disk now models "fsyncgate": after
+    a failed sync, the unsynced bytes may be gone, even though a retry would report success.
+  - WAL9 continues past a corrupt record in point-in-time mode, and stops at an incomplete one. Its
+    "SST past the stop point" check is a switch (`FixSSTPastStop`).
+  - The switch `FixWaitPendingInserts` is renamed `FixWaitInWAL6a`, as in the spec.
+- **MemTables and SSTs** (`MemSST.tla`).
+  - MT5 picks only a run of consecutive sealed memtables (`FixConsecutivePick`).
+  - MT6 orders the new L0 files by their newest memtable, and sets N[c] from the last one.
+  - SST3 refuses an ingest-behind file that does not fit in the bottom level (`FixBehindFits`).
+  - Ingestion is now two steps, as in `RocksDBStore.tla`: `IngestPrepare` copies the files and
+    protects their numbers; `IngestCommit` stops writes, flushes overlapping memtables, syncs the WAL,
+    places the files, and commits. Writes and other jobs can run in between.
+- **Write buffer manager** (`WBM.tla`). No logic changed. The flush it triggers now goes through
+  `SwitchMemtable` then `RequestFlush`, like every other flush.
+- **Block cache** (`BlockCache.tla`). The cache key is now `store id / session / file number /
+  block` (BC10). The store id comes from a new `IDENTITY` file. The session is the one that wrote
+  the file, stored in the SST itself (`FixSessionKey`). Sessions are counted per store in a
+  `SESSIONS` file, as in the model. RocksDB draws them at random.
+- **LSM tree** (`LSMTree.tla`). A universal compaction into L0 writes one file, never cut at the
+  target size (`FixL0OneFile`). The old `FixProtectOutputs` is `FixPendingOutputs` in the spec.
+- **Whole store** (`RocksDBStore.tla`).
+  - Flushes and ingestions protect their file numbers from the full purge (`FixPendingFlush`,
+    `FixPendingIngest`), as compactions already did.
+  - A failed MANIFEST write during a compaction install is a hard background error (DB7
+    InstallCompactionFail). Writes stop, `Resume` refuses, and only a reopen clears it.
+  - `accepting` is now: not stopped by `T.StallState()`, not stalled by the write buffer manager,
+    and no background error.
+  - Open writes the bumped next file number to the MANIFEST before it deletes anything
+    (`FixRecordBump`). See finding C5 below.
 
 ## Background in brief
 
@@ -157,7 +200,7 @@ contracts hold by construction:
 synced prefix, and whether its directory entry is durable. Destroying a `DB` without `Close()` is a
 process crash: log bytes still in the store's buffer are lost, and bytes in the OS survive.
 `MachineCrash(rng)` is a power failure, as in the `Crash` and `SettleLog` actions of
-`WAL_EndToEnd.tla`. Each file keeps its synced prefix plus a random part of the rest, which may end
+`WAL_Algorithms.tla`. Each file keeps its synced prefix plus a random part of the rest, which may end
 in garbage (a torn record). A file whose directory entry was never synced may vanish.
 `MachineCrashDropUnsynced()` is the worst case. `InjectFault` makes appends or syncs fail.
 
@@ -190,7 +233,7 @@ it checks the recovery invariants and then keeps only what survived, as the TLA+
 | CF4 Open | `DB::Open` |
 | CF5 NewIterators | `LsmTree::NewIterators` |
 | SST1 SstFileWriter | `SstFileWriter` |
-| SST2, SST3, SST4 | `LsmTree::IngestExternalFiles`, `AssignLevelAndSeqno`, `CommitIngestion` |
+| SST2, SST3, SST4 | `LsmTree::IngestExternalFiles` (= `IngestPrepare` + `IngestCommit`), `AssignLevelAndSeqno`, `CommitIngestion` |
 | WBM1 ReserveMem | `WriteBufferManager::ReserveMem`, called from `MemTable::Insert` (MT1) |
 | WBM2 ScheduleFreeMem, FreeMem | `WriteBufferManager::ScheduleFreeMem` (from `MemTable::MarkImmutable`, called by MT4) and `FreeMem` (from `~MemTable`) |
 | WBM3 UpdateCacheReservation | `WriteBufferManager::UpdateCacheReservation` |
@@ -204,7 +247,7 @@ it checks the recovery invariants and then keeps only what survived, as the TLA+
 | BC6 LruInsert, LruRemove, MaintainPoolSize; BC7 EvictFromLRU | `LRUCacheShard::LruInsert`, `LruRemove`, `MaintainPoolSize`, `EvictFromLRU` |
 | BC8 SetCapacity, SetStrictCapacityLimit | `BlockCache::SetCapacity`, `SetStrictCapacityLimit` |
 | BC9 RetrieveBlock, Get | `TableReader::RetrieveBlock`, `TableReader::Get`, `ReadAll` (compaction); `LsmTree::Read` |
-| BC10 CacheKey | `TableReader::CacheKey`; the prefix is built in `LsmTree::Reader` from `BlockCache::NewSessionId` |
+| BC10 CacheKey | `TableReader::CacheKey`; the prefix (store id from `IDENTITY`, the file's writer session) is built in `LsmTree::Reader` |
 | BC11 OpenTable, OnFlushOutput, OnObsolete | `TableReader::TableReader`, `Prepopulate` (from `FlushFinish`), `LsmTree::CloseReader` and `Uncache` |
 | LSM2 SortedRuns | `LsmTree::SortedRuns`; reads walk the runs in `LsmTree::Read` |
 | LSM3 Overlapping, ExpandToCleanCut | `LsmTree::Overlapping`, `ExpandToCleanCut` |
@@ -215,7 +258,7 @@ it checks the recovery invariants and then keeps only what survived, as the TLA+
 | LSM8 WriteOutputs, LSM9 InstallCompaction | `LsmTree::CompactFinish` (with `CompactStart`, the job) |
 | LSM10 Ref, Unref, PurgeObsoleteFiles | `LsmTree::PinVersion` (`VersionPin`), `DB::ReleaseVersion`, `LsmTree::PurgeObsoleteFiles` |
 | LSM11 MaybeSchedule | `LsmTree::NeedsCompaction`, `MaybeScheduleCompaction` (from `DB::RunBackgroundWork`) |
-| LSM12 StallCondition | `LsmTree::GetStallState`, `PendingCompactionBytes` |
+| LSM12 StallCondition | `LsmTree::StallState`, `PendingCompactionBytes` |
 
 The comments inside each function follow the numbered lines of its pseudocode.
 
@@ -231,7 +274,7 @@ The comments inside each function follow the numbered lines of its pseudocode.
 | Q, `pending` | `Wal::Q` (write groups with a stage per batch), `Wal::PendingInserts` |
 | F, `gettingFlushed` | `Wal::F`, `Wal::gettingFlushed` |
 | `lastSeq` (MANIFEST), `lastAllocated`, `visSeq` / `lastPublished` | `LsmTree::manifestLastSeq`, `lastAllocated`, `lastPublished` |
-| `Stalled` | `LsmTree::GetStallState` |
+| `Stalled` | `LsmTree::StallState` |
 | `l0`, `lv` | `ColumnFamily::l0` (newest first), `ColumnFamily::levels` |
 | `cfstate` | `ColumnFamily::state` (`kLive`, `kDropped`, `kGone`) |
 | D, `issued`, `logged`, `ackedSync`, `hist`, `snaps`, `jobs` | fields of `Ghost` |
@@ -251,7 +294,7 @@ The comments inside each function follow the numbered lines of its pseudocode.
 `Ghost::violations` with the step that caused it. With `abort_on_violation` it stops the program,
 like an assert.
 
-From `WAL_EndToEnd.tla`:
+From `WAL_Algorithms.tla`:
 
 - **Coverage (I4).** A write of CF c in a log below N[c] is in c's SSTs.
 - **Lifecycle (I5).** Only logs below `MinLogToKeep` are obsolete, archived, recycled, or deleted.
@@ -331,7 +374,9 @@ TLC reported fails, or one that catches the same fault earlier.
 |---|---|---|
 | `FixSyncAllLogs` (C1) | WAL3b | RecoveryDurable |
 | `FixDirSync` (C2) | WAL3b | RecoveryDurable |
-| `FixWaitPendingInserts` (F4; `FixSealWaitsInserts` in MemSST) | WAL6a, MT4 | Coverage; MS3 |
+| `FixWaitInWAL6a` (F4; was `FixWaitPendingInserts`; `FixSealWaitsInserts` in MemSST) | WAL6a, MT4 | Coverage; MS3 |
+| `FixNoRetry` (new) | WAL3b | RecoveryDurable (ST1 in the simulator) |
+| `FixSSTPastStop` (new) | WAL9 | RecoveryPrefix, only with `track_and_verify_wals` also off |
 | `FixSyncClosedOnFlush` (F7) | WAL7a | RecoveryPrefix |
 | `FixResumeRule` (F8) | WAL9 | RecoveryDurable (with `FixResumeAtRecoveryLog` also off) |
 | `track_and_verify_wals` (`FixPredecessorCheck`) | WAL6a, WAL9 | RecoveryPrefix |
@@ -344,6 +389,8 @@ TLC reported fails, or one that catches the same fault earlier.
 | `FixLevelAbove` | SST3 | MS1 |
 | `FixBlockWrites` | SST2 | MS4 |
 | `FixAtomicMultiIngest` | SST4 | MS5 |
+| `FixConsecutivePick` (new) | MT5 | MS3 |
+| `FixBehindFits` (new) | SST3 | LS1 (MS6) |
 | `IngestOptions::snapshot_consistency` off | SST3 | MS2 (RocksDB documents this) |
 | `FixKeepUnpublishedShadowed` (new) | MT5 | MS1 |
 | `FixSyncRecoveredLogs` (new) | WAL9 | RecoveryPrefix |
@@ -356,6 +403,7 @@ TLC reported fails, or one that catches the same fault earlier.
 | `FixWakeAll` (in `WriteBufferManager::fix`) | WBM7 | BM2 |
 | `FixCacheRoundUp` (in `WriteBufferManager::fix`) | WBM3 | BM4 |
 | `FixUniqueKey` | BC10 | CH4 |
+| `FixSessionKey` (new) | BC10 | CH4, together with `FixBumpFileNumber` or `FixRecordBump` off |
 | `FixCompactionNoFill` | BC9 | CH5 |
 | `FixReleaseOnClose` | BC9 (`BlockHolder`) | CH6 |
 | `FixLookupUnpins` (in `BlockCache::fix`) | BC2 | CH2 (CH1 fails first) |
@@ -373,14 +421,18 @@ TLC reported fails, or one that catches the same fault earlier.
 | `FixIngestBehindKeep` | LSM7 | MS1 (LS3) |
 | `FixVersionRef` | LSM10 | LS5 |
 | `FixIngestSkipCompacting` | SST3 | LS1 |
+| `FixL0OneFile` (new) | LSM8 | none: one merged run becomes several L0 files (a shape check) |
 | `FixAtomicEdit` | DB7 | MS3 (LS2) |
 | `FixSyncBeforeApply` | DB7 | ST2 |
-| `FixProtectOutputs` | DB8 | ST3 |
+| `FixProtectOutputs` (`FixPendingOutputs` in the spec) | DB8 | ST3 |
+| `FixPendingFlush` (new) | DB4, DB8 | ST3 |
+| `FixPendingIngest` (new) | DB9, DB8 | ST2 |
 | `FixRecordLastSeq` | DB9 (SST4) | ST4 |
 | `FixSyncWalBeforeIngest` | DB9 | ST1 |
 | `FixStallNeedsCompaction` | DB10 | ST5 |
 | `FixSanitizeTriggers` | DB1 | ST5 |
-| `FixBumpFileNumber` | DB1 | none: a second line of defense |
+| `FixBumpFileNumber` | DB1 | none alone: a second line of defense behind `FixSessionKey` |
+| `FixRecordBump` (new) | DB1 | CH4 after two crashes, with `FixSessionKey` off |
 
 The write buffer manager's switches live in two places. The two on the memtable side are in
 `Options::fix`, like the others. The five inside B are in `WriteBufferManager::fix`, because one B
@@ -408,7 +460,7 @@ has a test in `test_bugs.cc`.
    at `lastPublished` found nothing. The fix treats every read point from `lastPublished` on as a
    snapshot. `MemSST.tla` keeps every version, so it cannot see this.
 2. **Recovery trusted log bytes that were only in the OS cache** (`FixSyncRecoveredLogs`, WAL9).
-   `WAL_EndToEnd.tla` assumes that whatever recovery reads is on disk. After a process crash, it may
+   `WAL_Algorithms.tla` assumes that whatever recovery reads is on disk. After a process crash, it may
    not be. A later power failure then lost an early write while a later one survived. The fix syncs
    the replayed logs before recovery installs anything built from them.
 3. **The resume rule missed a gap in sequence numbers** (`FixResumeAtRecoveryLog`, WAL9). After a
@@ -438,6 +490,50 @@ Compaction added three more:
 
 These are findings about the specifications, checked only against this implementation. Whether
 RocksDB has the same gaps should be checked against its source.
+
+## Findings by source (2026-11-27 update)
+
+Each finding below came up while porting the new TLA+ to C++, or from the random simulator after
+the port. They are sorted by where the problem lies. None was checked against RocksDB source code;
+claims about RocksDB are marked "unverified".
+
+**Our own write-up or code**
+
+- **C1. An ingestion could commit into a dropped CF.** With ingestion in two steps, a CF can be
+  dropped between `IngestPrepare` and `IngestCommit`. The C++ skipped the flush for the dropped CF
+  and then installed the file below the CF's newer memtable data (MS1, MS3). The random simulator
+  found it. `IngestCommit` now refuses. `MemSST.tla` has no CF drop, so it cannot show this. RocksDB
+  makes the same check inside its write queue (unverified).
+- **C2. Work went on after a hard background error.** The spec requires no background error for
+  switches, flushes, and WAL syncs. The C++ did not check it. After a failed log sync, a manual flush
+  moved N[c] past the log of a write that was in no memtable (Coverage). `FlushWAL(sync)` reported
+  durability for bytes the failed fsync may have lost. A flush loop could spin forever. All three are
+  fixed.
+- **C3. The WAL9 "SST past the stop point" check never fires.** Replay starts after the last
+  sequence number in the MANIFEST, so no SST can hold a write past where replay stops, unless the
+  predecessor check (`track_and_verify_wals`) is off too. `MC_Bug_NoSSTCheck` in the TLA+ turns both
+  off. The test `Bug_NoSSTCheck` does the same.
+- **C4. WAL9 assumes the bytes it replays are durable.** A failed fsync, then a process crash, then
+  recovery with `avoid_flush_during_recovery` can lose writes that recovery already returned. Not
+  fixed; the test `SyncErrorThenProcessCrashLosesRecoveredWrites` shows it, and the simulator skips
+  faults in that configuration. RocksDB may have the same gap (unverified).
+- **C5. The bumped file number was not written down.** Open skips file numbers that a crash may
+  have lost (`FixBumpFileNumber`), but kept the new value only in memory. After a second crash, the
+  store reused a lost number. Without the session in the cache key, the cache then served blocks of
+  the lost file (CH4), and a compaction wrote wrong data. `RocksDBStore.tla` has the same gap in
+  `CrashRecover`; its configurations allow one crash, which hides it. Fixed by `FixRecordBump`.
+  RocksDB writes a fresh MANIFEST at open, which should record the number (unverified).
+- **C6. Session ids are counters here.** The model and the C++ count sessions per store. RocksDB
+  draws them at random. This is a simplification, not a bug.
+
+**Issues in the RocksDB protocol itself**
+
+- **P7. A hard background error stops writes forever.** After a failed MANIFEST write, writes stop,
+  `Resume` refuses, and only a reopen clears the error (TLC: `MC_Bug_ErrorStopsForever`). The wiki
+  does not describe this case, so it is also an underspecification. The C++ reports it as ST5 when
+  `check_error_stall` is on; the test is `CompactionManifestErrorStopsWrites`.
+- **Fsyncgate.** Retrying a failed fsync can report success for lost data. RocksDB treats a failed
+  sync as a hard error, as `FixNoRetry` does here (unverified).
 
 ## The write buffer manager in this code
 
@@ -484,9 +580,10 @@ by a `BlockHolder`, which releases its pin when it goes away (K9).
   `pin_l0_filter_and_index_blocks_in_cache`, the reader of an L0 file pins them while it is open.
 - When a MANIFEST edit removes a file (compaction, or a dropped CF), its reader closes and releases
   its pins. With `uncache_aggressiveness > 0`, its blocks are also erased.
-- Cache keys are `session id / file number / block` (BC10). Each `DB` object takes a new session id
-  when it opens, so a store that shares a cache with another store, or reopens after a crash, never
-  meets its own old keys.
+- Cache keys are `store id / session / file number / block` (BC10). The store id is kept in the
+  `IDENTITY` file, so two stores never share keys. The session is the open that wrote the file. It
+  is stored inside the SST, so a reopened store still hits the blocks it cached before, and a file
+  number reused after a crash gets a new key.
 
 A strict cache that is full of pinned blocks makes `DB::Get` return `Incomplete`; a compaction still
 succeeds, since it never inserts.
@@ -529,10 +626,12 @@ algorithm. Four things were added for it.
   records is synced, and to the largest logged sequence number in any SST file. Writes with
   `disableWAL` are not covered. The ghost keeps the last value, and at recovery checks ST1: every
   logged write up to it survived, and no surviving ingestion is newer than a lost logged write.
-- `DB::accepting` (DB10): not stopped, and no unrecoverable background error. `GetStallState` now
+- `DB::accepting` (DB10): not stopped by `StallState`, not stalled by the write buffer manager, and
+  no background error. A hard error (a failed log sync, or a failed MANIFEST write) also stops
+  switches, flushes, and WAL syncs until a reopen. `StallState` now
   ignores L0 and compaction debt when auto compaction is off, and the constructor raises the
   slowdown and stop triggers to at least the compaction trigger (DB1), both as RocksDB does.
-- Pending outputs (K14): every flush job and every compaction job captures `nextFileNumber` in
+- Pending outputs (K14): every flush job, compaction job, and prepared ingestion captures `nextFileNumber` in
   `LsmTree::pendingOutputs` when it starts, and releases it when its record is applied.
   `DB::PurgeAllObsoleteFiles` is the full scan (DB8): it deletes every SST on disk that no live
   version, pin, or obsolete-but-pinned file uses, except numbers at or above the least pending output.
@@ -540,26 +639,50 @@ algorithm. Four things were added for it.
   (those files exist), ST3 (a written job's outputs exist), ST4 (no version is newer than
   `lastAllocated`), and ST5 (a stop has a background job that can end it) after every step.
 
-Ingestion now syncs every live log before it places the file (DB9). RocksDB does not; switching
+Ingestion is two steps (DB9). `DB::IngestPrepare` copies the files and protects their numbers.
+`DB::IngestCommit` then stops writes (it returns `Busy` while a write is in flight, and the job stays
+prepared), refuses if a CF was dropped meanwhile, flushes the memtables that overlap, syncs the WAL,
+places the files, and commits them in one edit. `DB::IngestExternalFiles` runs both at once.
+
+Ingestion syncs every live log before it places the file. RocksDB does not; switching
 `FixSyncWalBeforeIngest` off gives its behavior, and ST1 then fails after a power failure.
 
 ## Test results
 
-All 145 tests pass (see `results.txt`), also under AddressSanitizer and UndefinedBehaviorSanitizer.
-Of these, 14 are in `test_store.cc` and 29 are in `test_cache.cc`; its random simulator found all 5 cache-side mechanisms when
-each was switched off. 24 are in `test_compaction.cc`. Part 1 of the random test now also runs five
-compaction configurations (leveled; leveled with round robin, static targets, and split keys;
-leveled with ingest-behind; universal; universal with ingest-behind), 150 runs of 400 steps each,
-with no violation.
+All 159 tests pass (see `results.txt`), also under AddressSanitizer and UndefinedBehaviorSanitizer.
+The 2026-11-17 code had 145. The new ones are the on/off tests of the nine new switches, two-step
+ingestion (including a CF dropped in between), the compaction MANIFEST error, cache hits across a
+reopen, and an fsync error before a process crash.
 
-In part 2 of the random test, the simulator found 37 of the 40 disabled mechanisms on its own,
-each within 711 runs, including all 7 of the store's. Its compaction steps now run a job as
-`CompactWrite` then `CompactInstall`, with full purges and MANIFEST syncs in between.
-It did not find `FixResumeRule`, because the new header rule also resumes in
-every case it covers. It did not find `FixInstallInOrder`, because it rarely finishes a newer flush
-job before an older one and then installs. It did not find `FixIngestSkipCompacting`, because it
-rarely ingests a file into the exact range a running compaction writes. The targeted tests in
-`test_bugs.cc` and `test_compaction.cc` cover all three.
+| File | Tests |
+|---|---|
+| `test_basic.cc` | 21 |
+| `test_crash.cc` | 16 |
+| `test_bugs.cc` | 24 |
+| `test_wbm.cc` | 20 |
+| `test_cache.cc` | 32 |
+| `test_compaction.cc` | 25 |
+| `test_store.cc` | 19 |
+| `test_random.cc` | 2 |
+
+Part 1 of the random test runs 14 configurations with every mechanism on, 150 runs of 400 steps
+each, with no violation. It now also prepares an ingestion and commits it many steps later, injects
+a failed log sync or SST write in about one run in three, and reopens with a shared cache, with the
+bump off or the session key off.
+
+In part 2, the simulator found 43 of the 49 disabled mechanisms on its own, each within 772 runs.
+It did not find these six; the targeted tests cover all of them:
+
+- `FixResumeRule`, because the header rule (`FixResumeAtRecoveryLog`) also resumes in every case it
+  covers.
+- `track_and_verify_wals` (found at run 711 before; the new steps changed the random runs).
+- `FixInstallInOrder`, because it rarely finishes a newer flush job first and then installs.
+- `FixSSTPastStop`, because it can never matter alone (finding C3).
+- `FixConsecutivePick`, because it rarely leaves a gap among the sealed memtables that a merge
+  of two could skip.
+- `FixL0OneFile`, because no safety invariant depends on it.
+
+`FixIngestSkipCompacting`, which it missed before, it now finds at run 772.
 
 ## Simplifications
 

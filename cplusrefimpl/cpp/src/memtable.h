@@ -43,6 +43,7 @@ struct SstFile {
   SeqNo globalSeqno = 0;
   uint64_t epoch = 0;          // install order; L0 is kept newest first by epoch
   SeqNo largestLoggedSeq = 0;  // largest seq that came through the WAL (0 for ingested files)
+  std::string session;         // the session that wrote the file (BC10; RocksDB: db_session_id)
   std::vector<Entry> entries;  // with effective sequence numbers
   bool beingCompacted = false; // an input of a running compaction (LSM5, LSM6)
 
@@ -60,8 +61,10 @@ struct SstFile {
 
 // File format: magic(8) | globalSeqno(8) | count(4) | entries | crc32 of the entries (4).
 // The crc does not cover the global seqno field, so SST4 can rewrite it in place.
-std::string EncodeSst(const std::vector<Entry>& entries, SeqNo globalSeqno);
-Status DecodeSst(const std::string& data, std::vector<Entry>* entries, SeqNo* globalSeqno);
+// The writer's session id follows the entries, inside the checksum.
+std::string EncodeSst(const std::vector<Entry>& entries, SeqNo globalSeqno, const std::string& session = "");
+Status DecodeSst(const std::string& data, std::vector<Entry>* entries, SeqNo* globalSeqno,
+                 std::string* session = nullptr);
 Status LoadSst(SimEnv* env, const std::string& path, uint64_t number, std::shared_ptr<SstFile>* out);
 
 // SST1: writes a sorted file outside the store. Keys must be strictly increasing.
@@ -80,6 +83,7 @@ class SstFileWriter {
   std::string path_;
   bool open_ = false, hasLast_ = false;
   std::string last_;
+  std::string session_;  // a writer outside the store has a session of its own
   std::vector<Entry> entries_;
 };
 

@@ -45,6 +45,8 @@ struct VersionEdit {
 };
 
 constexpr const char* kManifestPath = "MANIFEST";
+constexpr const char* kIdentityPath = "IDENTITY";  // the store id (BC10 CacheKey)
+constexpr const char* kSessionsPath = "SESSIONS";  // how many times the store was opened (BC10 NewSession)
 
 // Appends one edit and syncs it. A new MANIFEST also gets its directory entry synced.
 Status ManifestAppend(SimEnv* env, const VersionEdit& e);

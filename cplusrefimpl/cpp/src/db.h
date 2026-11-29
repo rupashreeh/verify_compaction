@@ -97,6 +97,8 @@ class DB : public FlushInitiator {
   // ---- ingestion and compaction ----
   Status IngestExternalFile(CfId c, const std::vector<std::string>& files, const IngestOptions& o = {});
   Status IngestExternalFiles(const std::vector<IngestArg>& args);  // SST2
+  uint64_t IngestPrepare(const std::vector<IngestArg>& args, Status* s);  // DB9 IngestPrepare (SST2 (1))
+  Status IngestCommit(uint64_t id);                                // DB9 IngestCommit (SST2 (2)-(5))
   Status CompactLevel(CfId c, int from);  // manual: level from into from + 1, start to finish
 
   // ---- compaction, one step at a time (LSM5/LSM6 then LSM7 to LSM9) ----

@@ -26,7 +26,6 @@ DB::DB(SimEnv* e, const Options& o) : env(e), opts(o), tree(e, opts), wal(e, opt
   if (!opts.table_options.no_block_cache)
     tree.blockCache = opts.table_options.block_cache ? opts.table_options.block_cache
                                                      : std::make_shared<BlockCache>(32 << 20);
-  tree.sessionId = BlockCache::NewSessionId();
   wal.stall = &wbmStall_;
   wal.initiator = this;
   tree.wbm->RegisterFlushInitiator(this);
@@ -51,7 +50,8 @@ std::shared_ptr<MemtablePin> DB::PinMemtables(CfId c) {
 bool DB::FlushLargestCf() {
   CfId c = 0;
   if (readOnly || tree.FlushableMemory(&c) == 0) return false;
-  Status s = wal.RequestFlush({c}, FlushCause::kWriteBufferManager);  // WAL6b; Busy while inserts are pending
+  Status s = wal.SwitchMemtable({c});  // WAL6a; Busy while inserts are pending
+  if (s.ok()) wal.RequestFlush({c}, FlushCause::kWriteBufferManager);  // WAL6b
   Step("WBM9 FlushAcrossDBs");
   if (!s.ok()) return false;
   if (opts.inline_background) RunBackgroundWork();  // B's executor runs the flush
@@ -283,8 +283,9 @@ std::vector<std::vector<std::pair<std::string, std::string>>> DB::NewIterators(c
 // ============================================================ flushes
 Status DB::Flush(CfId c) {
   if (!tree.IsLive(c)) return Status::InvalidArgument("column family is not live");
-  Status s = wal.RequestFlush({c}, FlushCause::kManual);  // WAL6b
-  Step("WAL6b RequestFlush");
+  Status s = wal.SwitchMemtable({c});  // WAL6a
+  if (s.ok()) wal.RequestFlush({c}, FlushCause::kManual);  // WAL6b
+  Step("WAL6a SwitchMemtable + WAL6b RequestFlush");
   if (!s.ok()) return s;
   if (opts.inline_background) s = RunBackgroundWork();
   return s;
@@ -370,6 +371,21 @@ Status DB::IngestExternalFiles(const std::vector<IngestArg>& args) {
   if (s.ok() && opts.inline_background) wal.PurgeObsoleteLogs();
   return s;
 }
+uint64_t DB::IngestPrepare(const std::vector<IngestArg>& args, Status* s) {
+  if (readOnly) {
+    *s = Status::InvalidArgument("read-only DB");
+    return 0;
+  }
+  uint64_t id = tree.IngestPrepare(args, s);
+  Step("DB9 IngestPrepare");
+  return id;
+}
+Status DB::IngestCommit(uint64_t id) {
+  Status s = tree.IngestCommit(id);
+  Step("DB9 IngestCommit");
+  if (s.ok() && opts.inline_background) wal.PurgeObsoleteLogs();
+  return s;
+}
 Status DB::CompactLevel(CfId c, int from) {
   Status s = tree.Compact(c, from);
   Step("Compaction");
@@ -446,7 +462,8 @@ Status DB::PurgeAllObsoleteFiles() {
 
 // DB10: accepting is false while WAL1 would stop a write group.
 void DB::UpdateWriteStall() {
-  accepting = !readOnly && tree.GetStallState() != StallState::kStop && !(wal.bgError && !wal.bgErrorSoft);
+  // accepting = T.StallState() != Stop and B.StallState() != Stop and not bgError
+  accepting = !readOnly && tree.StallState() != StallState::kStop && !tree.wbm->ShouldStall() && !wal.bgError;
 }
 
 // persistedThrough only grows while the store is up. It reaches lastAllocated
@@ -506,8 +523,13 @@ std::vector<std::string> DB::CheckStore() const {
     files(cf.l0);
     for (auto& lv : cf.levels) files(lv);
   }
+  // ST5 StallEnds, for bgError (MC_Bug_ErrorStopsForever): an error stops writes and
+  // nothing but Resume (soft errors) or a reopen clears it. Off by default: it is a
+  // known gap in the algorithms, not a bug in this code.
+  if (opts.check_error_stall && !readOnly && wal.bgError && !wal.bgErrorSoft)
+    v.push_back("ST5 StallEnds: bgError stops writes, and only a reopen clears it (" + wal.bgStatus.ToString() + ")");
   // ST5 StallEnds: if writes are stopped, a background job can end the stop.
-  if (!readOnly && tree.GetStallState() == StallState::kStop) {
+  if (!readOnly && tree.StallState() == StallState::kStop) {
     bool memStop = false, due = !tree.compactions.empty();
     for (auto& [id, cf] : tree.cfs) {
       if (cf.state != CfState::kLive) continue;

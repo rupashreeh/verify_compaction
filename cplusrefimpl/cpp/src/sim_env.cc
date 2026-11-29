@@ -1,5 +1,7 @@
 #include "sim_env.h"
 
+#include <algorithm>
+
 namespace lsm {
 
 bool SimEnv::Faulty(Op op, const std::string& path) {
@@ -21,7 +23,10 @@ Status SimEnv::Append(const std::string& path, const std::string& bytes) {
 Status SimEnv::Sync(const std::string& path) {
   auto it = files_.find(path);
   if (it == files_.end()) return Status::IOError("sync of missing file " + path);
-  if (Faulty(Op::kSync, path)) return Status::IOError("injected sync failure: " + path);
+  if (Faulty(Op::kSync, path)) {
+    it->second.lostAt = std::min(it->second.lostAt, it->second.synced);  // the dirty data is gone
+    return Status::IOError("injected sync failure: " + path);
+  }
   it->second.synced = it->second.data.size();
   syncCount++;
   return Status::OK();
@@ -91,16 +96,18 @@ void SimEnv::MachineCrash(Rng& rng, int keepUnsyncedPct, int tornPct, int vanish
       it = files_.erase(it);  // the directory entry never reached the disk
       continue;
     }
-    size_t unsynced = f.data.size() - f.synced;
-    size_t keep = f.synced;
+    const size_t lo = std::min(f.synced, f.lostAt);  // what is surely on disk
+    size_t unsynced = f.data.size() - lo;
+    size_t keep = lo;
     if (unsynced > 0 && static_cast<int>(rng.Uniform(100)) < keepUnsyncedPct)
       keep += rng.Uniform(unsynced + 1);
     f.data.resize(keep);
-    if (keep > f.synced && static_cast<int>(rng.Uniform(100)) < tornPct) {
-      size_t at = f.synced + rng.Uniform(keep - f.synced);
+    if (keep > lo && static_cast<int>(rng.Uniform(100)) < tornPct) {
+      size_t at = lo + rng.Uniform(keep - lo);
       f.data[at] = static_cast<char>(f.data[at] ^ 0x5A);  // garbage in the unsynced part
     }
     f.synced = f.data.size();  // what survived is on disk now
+    f.lostAt = SIZE_MAX;
     f.dirSynced = true;
     ++it;
   }
@@ -112,7 +119,9 @@ void SimEnv::MachineCrashDropUnsynced() {
       it = files_.erase(it);
       continue;
     }
-    it->second.data.resize(it->second.synced);
+    it->second.data.resize(std::min(it->second.synced, it->second.lostAt));
+    it->second.synced = it->second.data.size();
+    it->second.lostAt = SIZE_MAX;
     ++it;
   }
 }

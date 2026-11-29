@@ -27,6 +27,7 @@ struct Sim {
   std::vector<std::shared_ptr<MemtablePin>> pins;  // readers holding memtables (WBM2 waits for them)
   std::vector<uint64_t> comps;                       // compactions started and not finished
   std::vector<std::shared_ptr<VersionPin>> vpins;    // iterators holding versions (LSM10)
+  std::vector<uint64_t> ingests;                     // prepared ingestions, not yet committed (DB9)
   int value = 0, ext = 0, cfName = 0;
   bool allowCrash;
   bool compaction = false;  // also take compaction steps (LSM5 to LSM10)
@@ -50,6 +51,8 @@ struct Sim {
     jobs.clear();
     snaps.clear();
     held.clear();
+    ingests.clear();
+    f.env.ClearFaults();  // an I/O error is injected into this life only
     Status s = f.Crash(machine, &rng);
     if (!s.ok()) {
       // a refused open is recorded as a RecoveryOpens violation; keep going on a fresh store
@@ -135,7 +138,30 @@ struct Sim {
       o.ingest_behind = behind;
       args.push_back({c, {path}, o});
     }
-    f.db->IngestExternalFiles(args);
+    if (rng.OneIn(2)) {
+      T("  IngestExternalFiles -> " + f.db->IngestExternalFiles(args).ToString());
+    } else {  // DB9 in two steps: other steps (a purge) may run in between
+      Status s;
+      uint64_t id = f.db->IngestPrepare(args, &s);
+      T("  IngestPrepare -> " + std::to_string(id) + " " + s.ToString());
+      if (s.ok()) ingests.push_back(id);
+    }
+  }
+  void IngestCommit() {
+    if (ingests.empty()) return;
+    size_t i = rng.Uniform(ingests.size());
+    Status s = f.db->IngestCommit(ingests[i]);
+    T("  IngestCommit " + std::to_string(ingests[i]) + " -> " + s.ToString());
+    if (!s.IsBusy()) ingests.erase(ingests.begin() + i);
+  }
+  // An I/O error: a log fsync fails (WAL3b, WAL7a), or writing an SST fails (MT5).
+  void InjectFault() {
+    if (std::getenv("NOFAULTS")) return;
+    // With avoid_flush_during_recovery an fsync error followed by a process crash
+    // loses recovered writes (test_crash: SyncErrorThenProcessCrashLosesRecoveredWrites).
+    if (f.opts.avoid_flush_during_recovery) return;
+    if (rng.OneIn(2)) { f.env.InjectFault(SimEnv::Op::kSync, "wal/", 1); T("  fault: wal sync"); }
+    else { f.env.InjectFault(SimEnv::Op::kAppend, "sst/", 1); T("  fault: sst append"); }
   }
 
   std::vector<std::string> trace;
@@ -187,15 +213,15 @@ struct Sim {
       " alloc=" + std::to_string(f.db->tree.lastAllocated) + " active=" + std::to_string(f.db->wal.ActiveNum()));
     if (r < 30) NewWrite();
     else if (r < 60) AdvanceWrite();
-    else if (r < 64) f.db->Flush(RandomLive());
-    else if (r < 68) { uint64_t j = f.db->FlushStart(RandomLive()); if (j) jobs.push_back(j); }
+    else if (r < 64) { CfId c = RandomLive(); T("  Flush cf" + std::to_string(c) + " -> " + f.db->Flush(c).ToString()); }
+    else if (r < 68) { uint64_t j = f.db->FlushStart(RandomLive()); if (j) jobs.push_back(j); T("  FlushStart -> job " + std::to_string(j)); }
     else if (r < 72) {
       if (!jobs.empty()) {
         size_t i = rng.Uniform(jobs.size());
-        f.db->FlushFinish(jobs[i]);
+        T("  FlushFinish " + std::to_string(jobs[i]) + " -> " + f.db->FlushFinish(jobs[i]).ToString());
         jobs.erase(jobs.begin() + i);
       }
-    } else if (r < 76) f.db->InstallFlush(RandomLive());
+    } else if (r < 76) { CfId c = RandomLive(); T("  InstallFlush cf" + std::to_string(c) + " -> " + f.db->InstallFlush(c).ToString()); }
     else if (r < 78) f.db->PurgeObsoleteLogs();
     else if (r < 80) f.db->RunBackgroundWork();
     else if (r < 82) f.db->CompactLevel(RandomLive(), rng.Uniform(2));
@@ -210,8 +236,10 @@ struct Sim {
     else if (r < 91) { if (snaps.size() < 2) snaps.push_back(f.db->GetSnapshot()); }
     else if (r < 93) { if (!snaps.empty()) { f.db->ReleaseSnapshot(snaps.back()); snaps.pop_back(); } }
     else if (r < 95) f.db->FlushWAL(true);
-    else if (r < 96) f.db->Resume();
+    else if (r < 96) T("  Resume -> " + f.db->Resume().ToString());
     else if (allowCrash && r < 98) Reopen(rng.OneIn(2));
+    else if (r == 98) { if (rng.OneIn(3)) InjectFault(); }
+    else if (r == 99) IngestCommit();
   }
 };
 
@@ -229,6 +257,13 @@ void Leveled(Options& o) {
   o.max_bytes_for_level_base = 200;
   o.target_file_size_base = 60;
   o.num_levels = 4;
+}
+// A cache shared across reopens that flushes warm (BC11), so a cached block can
+// outlive the file it came from.
+void CacheAcrossReopen(Options& o) {
+  o.table_options.block_cache = std::make_shared<BlockCache>(1 << 20);
+  o.table_options.prepopulate_block_cache = PrepopulateBlockCache::kFlushOnly;
+  o.avoid_flush_during_recovery = true;
 }
 void Universal(Options& o) {
   Leveled(o);
@@ -299,6 +334,10 @@ TEST(RandomInterleavingsAllMechanismsOn) {
       {"leveled, ingest behind", [](Options& o) { Leveled(o); o.allow_ingest_behind = true; }, true, true},
       {"universal compaction", [](Options& o) { Universal(o); }, true, true},
       {"universal, ingest behind", [](Options& o) { Universal(o); o.allow_ingest_behind = true; }, true, true},
+      {"cache across reopens, no bump", [](Options& o) {
+         Leveled(o); CacheAcrossReopen(o); o.fix.FixBumpFileNumber = false; }, true, true},
+      {"cache across reopens, no session key", [](Options& o) {
+         Leveled(o); CacheAcrossReopen(o); o.fix.FixSessionKey = false; }, true, true},
   };
   int seeds = std::getenv("SEEDS") ? std::atoi(std::getenv("SEEDS")) : 150;
   for (auto& cfg : cfgs) {
@@ -314,7 +353,7 @@ TEST(RandomInterleavingsFindEachBug) {
   std::vector<Config> bugs = {
       {"FixSyncAllLogs off", [](Options& o) { o.fix.FixSyncAllLogs = false; }},
       {"FixDirSync off", [](Options& o) { o.fix.FixDirSync = false; }},
-      {"FixWaitPendingInserts off", [](Options& o) { o.fix.FixWaitPendingInserts = false; }},
+      {"FixWaitInWAL6a off", [](Options& o) { o.fix.FixWaitInWAL6a = false; }},
       {"FixSyncClosedOnFlush off", [](Options& o) { o.fix.FixSyncClosedOnFlush = false; }},
       {"FixResumeRule off", [](Options& o) { o.fix.FixResumeRule = false; o.avoid_flush_during_recovery = true; }},
       {"track_and_verify_wals off", [](Options& o) { o.track_and_verify_wals = false; }},
@@ -372,6 +411,19 @@ TEST(RandomInterleavingsFindEachBug) {
       {"FixSanitizeTriggers off", [](Options& o) {
          Leveled(o); o.level0_file_num_compaction_trigger = 4; o.level0_slowdown_writes_trigger = 2;
          o.level0_stop_writes_trigger = 3; o.fix.FixSanitizeTriggers = false; }, true, true},
+      {"FixPendingFlush off", [](Options& o) { Leveled(o); o.fix.FixPendingFlush = false; }, true, true},
+      {"FixPendingIngest off", [](Options& o) { Leveled(o); o.fix.FixPendingIngest = false; }, true, true},
+      {"FixSessionKey+Bump off", [](Options& o) {
+         Leveled(o); CacheAcrossReopen(o); o.fix.FixSessionKey = false; o.fix.FixBumpFileNumber = false; }, true, true},
+      {"FixSessionKey+RecordBump off", [](Options& o) {
+         Leveled(o); CacheAcrossReopen(o); o.fix.FixSessionKey = false; o.fix.FixRecordBump = false; }, true, true},
+      // ---- WAL_Algorithms.tla, MemSST.tla, LSMTree.tla (2026-11-22/23) ----
+      {"FixNoRetry off", [](Options& o) { o.fix.FixNoRetry = false; }},
+      {"FixSSTPastStop off", [](Options& o) { o.fix.FixSSTPastStop = false; }},
+      {"FixConsecutivePick off", [](Options& o) {
+         o.max_write_buffer_number_to_merge = 2; o.max_write_buffer_number = 5; o.fix.FixConsecutivePick = false; }},
+      {"FixBehindFits off", [](Options& o) { o.allow_ingest_behind = true; o.fix.FixBehindFits = false; }},
+      {"FixL0OneFile off", [](Options& o) { Universal(o); o.target_file_size_base = 30; o.fix.FixL0OneFile = false; }, true, true},
   };
   int seeds = std::getenv("SEEDS") ? std::atoi(std::getenv("SEEDS")) : 1000;
   int found = 0;
@@ -384,6 +436,7 @@ TEST(RandomInterleavingsFindEachBug) {
       int bad = 0;
       (void)bad;
       Sim sim(s * 104729 + 7, true, cfg.compaction);
+      if (std::getenv("TRACE2") && std::string(cfg.name) == std::getenv("TRACE2")) std::fprintf(stderr, "RUN %d\n", s);
       sim.f.opts.inline_background = false;
       sim.f.opts.write_buffer_size = 120;
       sim.f.opts.max_total_wal_size = 500;
@@ -394,6 +447,11 @@ TEST(RandomInterleavingsFindEachBug) {
       for (int i = 0; i < 400 && sim.f.Clean(); i++) {
         sim.Step();
         if (!sim.f.Clean()) { first = sim.f.ghost.violations.front(); at = i + 1; }
+      }
+      if (!first.empty() && std::getenv("TRACE2") && std::string(cfg.name) == std::getenv("TRACE2")) {
+        for (auto& t : sim.trace) std::printf("      %s\n", t.c_str());
+        sim.f.PrintViolations();
+        if (std::getenv("DUMPCF")) DumpCf(*sim.f.db, std::atoi(std::getenv("DUMPCF")), std::getenv("DUMPKEY") ? std::getenv("DUMPKEY") : "");
       }
     }
     if (!first.empty()) found++;

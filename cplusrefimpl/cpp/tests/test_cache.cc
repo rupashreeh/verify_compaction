@@ -568,4 +568,82 @@ TEST(RandomOperationsFindEachBug) {
   CHECK(found == static_cast<int>(bugs.size()));
 }
 
+// ===================================================================== BlockCache.tla / RocksDBStore.tla (2026-11-22/23)
+
+namespace {
+// A flush writes file 3 and warms the cache with it (prepopulate), and the store
+// crashes before the file is installed. After the reopen a compaction writes a new
+// file 3 (fill_cache = false) and a read of it goes through the cache.
+std::vector<std::string> LostFileNumberReused(bool bump, bool sessionKey, bool record = true, int crashes = 1) {
+  auto cache = std::make_shared<BlockCache>(1 << 20);
+  Fixture f;
+  Setup(f, cache);
+  f.opts.table_options.prepopulate_block_cache = PrepopulateBlockCache::kFlushOnly;
+  f.opts.avoid_flush_during_recovery = true;
+  f.opts.fix.FixBumpFileNumber = bump;
+  f.opts.fix.FixSessionKey = sessionKey;
+  f.opts.fix.FixRecordBump = record;
+  if (!f.Open().ok()) return {"open failed"};
+  f.db->Put({}, f.cf[0], "a", "1");
+  f.db->Flush(f.cf[0]);                           // file 1: a
+  f.db->Put({}, f.cf[0], "c", "2");
+  f.db->Flush(f.cf[0]);                           // file 2: c
+  f.opts.inline_background = false;
+  f.db->opts.inline_background = false;
+  f.db->Put({}, f.cf[0], "a", "9");
+  f.db->Flush(f.cf[0]);                           // switch only
+  uint64_t j = f.db->FlushStart(f.cf[0]);
+  f.db->FlushFinish(j);                           // file 3 written and cached, not installed
+  f.opts.inline_background = true;
+  for (int i = 0; i < crashes; i++)
+    if (!f.Crash(false).ok()) return {"reopen failed"};  // Reopen: a new session
+  f.db->CompactLevel(f.cf[0], 0);                 // without the bump, the output is file 3 again
+  f.Get(f.cf[0], "c");                            // reads the new file 3 through the cache
+  f.db->Step("end");
+  return f.ghost.violations;
+}
+}  // namespace
+
+TEST(Bug_NoSessionKey) {  // MC_Bug_NoSessionKey (BlockCache.tla), MC_CacheNoBump/NoSessionKey (RocksDBStore.tla)
+  auto both = LostFileNumberReused(false, false);
+  bool stale = false;
+  for (auto& v : both)
+    if (v.find("CH4 NoStaleBlock") != std::string::npos) { stale = true; std::printf("    off -> %s\n", v.c_str()); break; }
+  CHECK(stale);                                        // neither mechanism: a stale block is read
+  auto noBump = LostFileNumberReused(false, true);
+  Print(noBump);
+  CHECK(noBump.empty());                               // the session in the key suffices
+  auto noSession = LostFileNumberReused(true, false);
+  Print(noSession);
+  CHECK(noSession.empty());                            // so does the bump
+}
+
+TEST(CacheHitsSurviveReopen) {  // MC_Reopen: a file keeps the session that wrote it
+  auto cache = std::make_shared<BlockCache>(1 << 20);
+  Fixture f;
+  Setup(f, cache);
+  CHECK_OK(f.Open());
+  CHECK_OK(PutKeys(f, "k", 4));
+  CHECK(f.Get(f.cf[0], "k1") == "v1");                 // the block is now cached
+  CHECK_OK(f.Crash(false));
+  uint64_t before = f.db->tree.tableStats.dataHit;
+  CHECK(f.Get(f.cf[0], "k1") == "v1");
+  CHECK(f.db->tree.tableStats.dataHit == before + 1);  // same key as before the reopen
+  CHECK(f.Clean());
+}
+
+TEST(Bug_BumpNotRecorded) {  // found by test_random: two crashes reuse a lost file's number
+  // The first reopen bumps the next number past the lost file 3 and deletes it as
+  // an orphan. If the bump is not written to the MANIFEST, a second crash finds
+  // neither file 3 nor a record of it, and the compaction output is file 3 again.
+  auto off = LostFileNumberReused(true, false, false, 2);
+  bool stale = false;
+  for (auto& v : off)
+    if (v.find("CH4 NoStaleBlock") != std::string::npos) { stale = true; std::printf("    off -> %s\n", v.c_str()); break; }
+  CHECK(stale);
+  auto on = LostFileNumberReused(true, false, true, 2);
+  Print(on);
+  CHECK(on.empty());
+}
+
 int main() { return testing::RunAll(); }
