@@ -1,0 +1,28 @@
+C++ step and LSMTree step(s) for each logged state.
+
+  1  same   workload: (open)         C++: DB::Open (db.cc:62)  =  LSMTree: Init
+     seq 0  mem {}  L0 -  disk 0 files
+  2  same   workload: put k1         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 1  mem {k1@1}  L0 -  disk 0 files
+  3  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 1  mem {}  L0 {k1@1}  disk 1 files
+  4  same   workload: put k1         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 2  mem {k1@2}  L0 {k1@1}  disk 1 files
+  5  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 2  mem {}  L0 {k1@2} {k1@1}  disk 2 files
+  6  same   workload: flush          C++: LsmTree::PickLeveled (compaction.cc:154)  =  LSMTree: PickLeveled / PickUniversal
+     seq 2  mem {}  L0 {k1@2} {k1@1}  disk 2 files  job {k1@1} {k1@2} -> L1 picked
+  7  same   workload: flush          C++: LsmTree::CompactWrite (compaction.cc:421)  =  LSMTree: WriteOutputs
+     seq 2  mem {}  L0 {k1@2} {k1@1}  disk 2 files  job {k1@1} {k1@2} -> L1 wrote {k1@2}
+  8  same   workload: flush          C++: LsmTree::CompactInstall (compaction.cc:484)  =  LSMTree: InstallCompaction + PurgeObsoleteFiles
+     seq 2  mem {}  L0 -  L1 {k1@2}  disk 1 files
+  9  same   workload: flush          C++: LsmTree::PickLeveled (compaction.cc:154)  =  LSMTree: PickLeveled / PickUniversal
+     seq 2  mem {}  L0 -  L1 {k1@2}  disk 1 files  job {k1@2} -> L2 picked
+ 10  same   workload: flush          C++: LsmTree::CompactInstall (trivial move: same file, one level down) (compaction.cc:484)  =  LSMTree: TrivialMove
+     seq 2  mem {}  L0 -  L2 {k1@2}  disk 1 files
+ 11  same   workload: flush          C++: LsmTree::PickLeveled (compaction.cc:154)  =  LSMTree: PickLeveled / PickUniversal
+     seq 2  mem {}  L0 -  L2 {k1@2}  disk 1 files  job {k1@2} -> L3 picked
+ 12  same   workload: flush          C++: LsmTree::CompactInstall (trivial move: same file, one level down) (compaction.cc:484)  =  LSMTree: TrivialMove
+     seq 2  mem {}  L0 -  L3 {k1@2}  disk 1 files
+
+PASS: every logged C++ state is an LSMTree state (12 of 12).

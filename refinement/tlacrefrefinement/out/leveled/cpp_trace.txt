@@ -1,0 +1,50 @@
+What the C++ store did, one logged state per block.
+
+  1  workload: (open)           C++: DB::Open  (db.cc:62)
+     seq 0  mem {}  L0 -  disk 0 files
+  2  workload: put k1           C++: DB::Put  (db.cc:235)
+     seq 1  mem {k1@1}  L0 -  disk 0 files
+  3  workload: put k2           C++: DB::Put  (db.cc:235)
+     seq 2  mem {k1@1, k2@2}  L0 -  disk 0 files
+  4  workload: flush            C++: DB::Flush  (db.cc:284)
+     seq 2  mem {}  L0 {k1@1, k2@2}  disk 1 files
+  5  workload: snapshot         C++: DB::GetSnapshot  (db.cc:259)
+     seq 2  mem {}  L0 {k1@1, k2@2}  disk 1 files  snapshots [2]
+  6  workload: put k1           C++: DB::Put  (db.cc:235)
+     seq 3  mem {k1@3}  L0 {k1@1, k2@2}  disk 1 files  snapshots [2]
+  7  workload: delete k2        C++: DB::Delete  (db.cc:241)
+     seq 4  mem {k1@3, k2@4 del}  L0 {k1@1, k2@2}  disk 1 files  snapshots [2]
+  8  workload: flush            C++: DB::Flush  (db.cc:284)
+     seq 4  mem {}  L0 {k1@3, k2@4 del} {k1@1, k2@2}  disk 2 files  snapshots [2]
+  9  workload: flush            C++: LsmTree::PickLeveled  (compaction.cc:154)
+     seq 4  mem {}  L0 {k1@3, k2@4 del} {k1@1, k2@2}  disk 2 files  job {k1@1, k2@2} {k1@3, k2@4 del} -> L3 picked  snapshots [2]
+ 10  workload: flush            C++: LsmTree::CompactWrite  (compaction.cc:421)
+     seq 4  mem {}  L0 {k1@3, k2@4 del} {k1@1, k2@2}  disk 3 files  job {k1@1, k2@2} {k1@3, k2@4 del} -> L3 wrote {k1@3, k1@1, k2@4 del, k2@2}  snapshots [2]
+ 11  workload: flush            C++: LsmTree::CompactInstall  (compaction.cc:484)
+     seq 4  mem {}  L0 -  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 1 files  snapshots [2]
+ 12  workload: release s1       C++: DB::ReleaseSnapshot  (db.cc:267)
+     seq 4  mem {}  L0 -  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 1 files
+ 13  workload: put k3           C++: DB::Put  (db.cc:235)
+     seq 5  mem {k3@5}  L0 -  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 1 files
+ 14  workload: flush            C++: DB::Flush  (db.cc:284)
+     seq 5  mem {}  L0 {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 2 files
+ 15  workload: pin              C++: DB::PinVersion  (db.cc:417)
+     seq 5  mem {}  L0 {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 2 files  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
+ 16  workload: put k0           C++: DB::Put  (db.cc:235)
+     seq 6  mem {k0@6}  L0 {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 2 files  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
+ 17  workload: flush            C++: DB::Flush  (db.cc:284)
+     seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
+ 18  workload: flush            C++: LsmTree::PickLeveled  (compaction.cc:154)
+     seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  job {k0@6} -> L3 picked  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
+ 19  workload: flush            C++: LsmTree::CompactInstall (trivial move: same file, one level down)  (compaction.cc:484)
+     seq 6  mem {}  L0 {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
+ 20  workload: unpin            C++: DB::ReleaseVersion  (db.cc:422)
+     seq 6  mem {}  L0 {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files
+ 21  workload: ingest k2 k3     C++: DB::IngestExternalFile  (db.cc:364)
+     seq 7  mem {}  L0 {k2@7, k3@7} {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 4 files
+ 22  workload: ingest k2 k3     C++: LsmTree::PickLeveled  (compaction.cc:154)
+     seq 7  mem {}  L0 {k2@7, k3@7} {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 4 files  job {k1@3, k1@1, k2@4 del, k2@2} {k2@7, k3@7} {k3@5} -> L3 picked
+ 23  workload: ingest k2 k3     C++: LsmTree::CompactWrite  (compaction.cc:421)
+     seq 7  mem {}  L0 {k2@7, k3@7} {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 5 files  job {k1@3, k1@1, k2@4 del, k2@2} {k2@7, k3@7} {k3@5} -> L3 wrote {k1@3, k2@7, k3@7}
+ 24  workload: ingest k2 k3     C++: LsmTree::CompactInstall  (compaction.cc:484)
+     seq 7  mem {}  L0 -  L3 {k0@6} {k1@3, k2@7, k3@7}  disk 2 files

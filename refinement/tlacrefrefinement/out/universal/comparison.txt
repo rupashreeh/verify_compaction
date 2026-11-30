@@ -1,0 +1,46 @@
+C++ step and LSMTree step(s) for each logged state.
+
+  1  same   workload: (open)         C++: DB::Open (db.cc:62)  =  LSMTree: Init
+     seq 0  mem {}  L0 -  disk 0 files
+  2  same   workload: put k1         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 1  mem {k1@1}  L0 -  disk 0 files
+  3  same   workload: put k2         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 2  mem {k1@1, k2@2}  L0 -  disk 0 files
+  4  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 2  mem {}  L0 {k1@1, k2@2}  disk 1 files
+  5  same   workload: snapshot       C++: DB::GetSnapshot (db.cc:259)  =  LSMTree: TakeSnapshot
+     seq 2  mem {}  L0 {k1@1, k2@2}  disk 1 files  snapshots [2]
+  6  same   workload: put k1         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 3  mem {k1@3}  L0 {k1@1, k2@2}  disk 1 files  snapshots [2]
+  7  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 3  mem {}  L0 {k1@3} {k1@1, k2@2}  disk 2 files  snapshots [2]
+  8  same   workload: delete k2      C++: DB::Delete (db.cc:241)  =  LSMTree: Write
+     seq 4  mem {k2@4 del}  L0 {k1@3} {k1@1, k2@2}  disk 2 files  snapshots [2]
+  9  same   workload: put k3         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 5  mem {k2@4 del, k3@5}  L0 {k1@3} {k1@1, k2@2}  disk 2 files  snapshots [2]
+ 10  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 5  mem {}  L0 {k2@4 del, k3@5} {k1@3} {k1@1, k2@2}  disk 3 files  snapshots [2]
+ 11  same   workload: flush          C++: LsmTree::PickUniversal (compaction.cc:232)  =  LSMTree: PickLeveled / PickUniversal
+     seq 5  mem {}  L0 {k2@4 del, k3@5} {k1@3} {k1@1, k2@2}  disk 3 files  job {k1@1, k2@2} {k1@3} {k2@4 del, k3@5} -> L3 picked  snapshots [2]
+ 12  same   workload: flush          C++: LsmTree::CompactWrite (compaction.cc:421)  =  LSMTree: WriteOutputs
+     seq 5  mem {}  L0 {k2@4 del, k3@5} {k1@3} {k1@1, k2@2}  disk 4 files  job {k1@1, k2@2} {k1@3} {k2@4 del, k3@5} -> L3 wrote {k1@3, k1@1, k2@4 del, k2@2, k3@5}  snapshots [2]
+ 13  same   workload: flush          C++: LsmTree::CompactInstall (compaction.cc:484)  =  LSMTree: InstallCompaction + PurgeObsoleteFiles
+     seq 5  mem {}  L0 -  L3 {k1@3, k1@1, k2@4 del, k2@2, k3@5}  disk 1 files  snapshots [2]
+ 14  same   workload: release s1     C++: DB::ReleaseSnapshot (db.cc:267)  =  LSMTree: ReleaseSnapshot
+     seq 5  mem {}  L0 -  L3 {k1@3, k1@1, k2@4 del, k2@2, k3@5}  disk 1 files
+ 15  same   workload: put k0         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 6  mem {k0@6}  L0 -  L3 {k1@3, k1@1, k2@4 del, k2@2, k3@5}  disk 1 files
+ 16  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 6  mem {}  L0 {k0@6}  L3 {k1@3, k1@1, k2@4 del, k2@2, k3@5}  disk 2 files
+ 17  same   workload: put k2         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 7  mem {k2@7}  L0 {k0@6}  L3 {k1@3, k1@1, k2@4 del, k2@2, k3@5}  disk 2 files
+ 18  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 7  mem {}  L0 {k2@7} {k0@6}  L3 {k1@3, k1@1, k2@4 del, k2@2, k3@5}  disk 3 files
+ 19  same   workload: flush          C++: LsmTree::PickUniversal (compaction.cc:232)  =  LSMTree: PickLeveled / PickUniversal
+     seq 7  mem {}  L0 {k2@7} {k0@6}  L3 {k1@3, k1@1, k2@4 del, k2@2, k3@5}  disk 3 files  job {k0@6} {k2@7} -> L2 picked
+ 20  same   workload: flush          C++: LsmTree::CompactWrite (compaction.cc:421)  =  LSMTree: WriteOutputs
+     seq 7  mem {}  L0 {k2@7} {k0@6}  L3 {k1@3, k1@1, k2@4 del, k2@2, k3@5}  disk 4 files  job {k0@6} {k2@7} -> L2 wrote {k0@6, k2@7}
+ 21  same   workload: flush          C++: LsmTree::CompactInstall (compaction.cc:484)  =  LSMTree: InstallCompaction + PurgeObsoleteFiles
+     seq 7  mem {}  L0 -  L2 {k0@6, k2@7}  L3 {k1@3, k1@1, k2@4 del, k2@2, k3@5}  disk 2 files
+
+PASS: every logged C++ state is an LSMTree state (21 of 21).

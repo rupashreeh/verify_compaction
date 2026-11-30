@@ -1,0 +1,26 @@
+What the C++ store did, one logged state per block.
+
+  1  workload: (open)           C++: DB::Open  (db.cc:62)
+     seq 0  mem {}  L0 -  disk 0 files
+  2  workload: put k1           C++: DB::Put  (db.cc:235)
+     seq 1  mem {k1@1}  L0 -  disk 0 files
+  3  workload: flush            C++: DB::Flush  (db.cc:284)
+     seq 1  mem {}  L0 {k1@1}  disk 1 files
+  4  workload: put k1           C++: DB::Put  (db.cc:235)
+     seq 2  mem {k1@2}  L0 {k1@1}  disk 1 files
+  5  workload: flush            C++: DB::Flush  (db.cc:284)
+     seq 2  mem {}  L0 {k1@2} {k1@1}  disk 2 files
+  6  workload: flush            C++: LsmTree::PickLeveled  (compaction.cc:154)
+     seq 2  mem {}  L0 {k1@2} {k1@1}  disk 2 files  job {k1@1} {k1@2} -> L1 picked
+  7  workload: flush            C++: LsmTree::CompactWrite  (compaction.cc:421)
+     seq 2  mem {}  L0 {k1@2} {k1@1}  disk 2 files  job {k1@1} {k1@2} -> L1 wrote {k1@2}
+  8  workload: flush            C++: LsmTree::CompactInstall  (compaction.cc:484)
+     seq 2  mem {}  L0 -  L1 {k1@2}  disk 1 files
+  9  workload: flush            C++: LsmTree::PickLeveled  (compaction.cc:154)
+     seq 2  mem {}  L0 -  L1 {k1@2}  disk 1 files  job {k1@2} -> L2 picked
+ 10  workload: flush            C++: LsmTree::CompactInstall (trivial move: same file, one level down)  (compaction.cc:484)
+     seq 2  mem {}  L0 -  L2 {k1@2}  disk 1 files
+ 11  workload: flush            C++: LsmTree::PickLeveled  (compaction.cc:154)
+     seq 2  mem {}  L0 -  L2 {k1@2}  disk 1 files  job {k1@2} -> L3 picked
+ 12  workload: flush            C++: LsmTree::CompactInstall (trivial move: same file, one level down)  (compaction.cc:484)
+     seq 2  mem {}  L0 -  L3 {k1@2}  disk 1 files
