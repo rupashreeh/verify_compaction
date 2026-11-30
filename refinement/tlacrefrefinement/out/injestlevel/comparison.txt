@@ -1,0 +1,26 @@
+C++ step and LSMTree step(s) for each logged state.
+
+  1  same   workload: (open)         C++: DB::Open (db.cc:62)  =  LSMTree: Init
+     seq 0  mem {}  L0 -  disk 0 files
+  2  same   workload: put k1         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 1  mem {k1@1}  L0 -  disk 0 files
+  3  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 1  mem {}  L0 {k1@1}  disk 1 files
+  4  same   workload: put k2         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 2  mem {k2@2}  L0 {k1@1}  disk 1 files
+  5  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 2  mem {}  L0 {k2@2} {k1@1}  disk 2 files
+  6  same   workload: flush          C++: LsmTree::PickLeveled (compaction.cc:154)  =  LSMTree: PickLeveled / PickUniversal
+     seq 2  mem {}  L0 {k2@2} {k1@1}  disk 2 files  job {k2@2} -> L3 picked
+  7  same   workload: flush          C++: LsmTree::CompactInstall (trivial move: same file, one level down) (compaction.cc:484)  =  LSMTree: TrivialMove
+     seq 2  mem {}  L0 {k1@1}  L3 {k2@2}  disk 2 files
+  8  same   workload: ingest k1      C++: DB::IngestExternalFile (db.cc:364)  =  LSMTree: IngestFile
+     seq 3  mem {}  L0 {k1@3} {k1@1}  L3 {k2@2}  disk 3 files
+  9  same   workload: ingest k1      C++: LsmTree::PickLeveled (compaction.cc:154)  =  LSMTree: PickLeveled / PickUniversal
+     seq 3  mem {}  L0 {k1@3} {k1@1}  L3 {k2@2}  disk 3 files  job {k1@1} {k1@3} -> L3 picked
+ 10  same   workload: ingest k1      C++: LsmTree::CompactWrite (compaction.cc:421)  =  LSMTree: WriteOutputs
+     seq 3  mem {}  L0 {k1@3} {k1@1}  L3 {k2@2}  disk 3 files  job {k1@1} {k1@3} -> L3 wrote {k1@3}
+ 11  same   workload: ingest k1      C++: LsmTree::CompactInstall (compaction.cc:484)  =  LSMTree: InstallCompaction + PurgeObsoleteFiles
+     seq 3  mem {}  L0 -  L3 {k1@3} {k2@2}  disk 2 files
+
+PASS: every logged C++ state is an LSMTree state (11 of 11).

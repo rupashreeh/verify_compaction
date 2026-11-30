@@ -1,0 +1,37 @@
+The C++ store and RocksDB on the same workload: the state each reaches at
+the end of every workload line.
+
+  1  same   (open)        
+     C++:     DB::Open
+     RocksDB: DB::Open
+     state:   seq 0  mem {}  L0 -  disk 0 files
+  2  same   put k1        
+     C++:     DB::Put
+     RocksDB: DBImpl::Put
+     state:   seq 1  mem {k1@1}  L0 -  disk 0 files
+  3  same   flush         
+     C++:     DB::Flush
+     RocksDB: DBImpl::Flush
+     state:   seq 1  mem {}  L0 {k1@1}  disk 1 files
+  4  same   put k3        
+     C++:     DB::Put
+     RocksDB: DBImpl::Put
+     state:   seq 2  mem {k3@2}  L0 {k1@1}  disk 1 files
+  5  DIFF   flush         
+     C++:     DB::Flush, LsmTree::PickLeveled, LsmTree::CompactInstall (trivial move: same file, one level down)
+              seq 2  mem {}  L0 {k1@1}  L3 {k3@2}  disk 2 files
+     RocksDB: DBImpl::Flush, LevelCompactionPicker::PickCompaction (LevelL0FilesNum), DBImpl::BackgroundCompaction (trivial move)
+              seq 2  mem {}  L0 {k3@2}  L3 {k1@1}  disk 2 files
+
+4 of 5 workload lines end in the same state. The first difference is at line 5 (flush).
+
+After the second flush, L0 holds two files, {k3@2} (newest) and {k1@1} (oldest). 
+Two L0 files start a compaction. The tree is small, so L1 and L2 stay empty and the 
+output goes to the base level, L3, which is empty. Neither file overlaps the other or 
+anything in L3, so the store can move one file down unchanged, without reading or rewriting it. 
+C++ moves the newest file, {k3@2}. RocksDB moves the oldest, {k1@1} (TryPickL0TrivialMove). 
+Either way one file is left in L0, which is below the trigger, so both stop. Both stores hold 
+the same two files, just in swapped levels, and a read of k1 or k3 gives the same answer. 
+The spec's TrivialMove (the R4 fix) allows either file to move, so TLC passes both traces. 
+Moving the oldest first, as RocksDB does, keeps L0 ordered by age, so it is the better choice 
+for the C++ store to copy, but it is not needed for correctness.

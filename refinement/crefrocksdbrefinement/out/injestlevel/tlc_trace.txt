@@ -1,0 +1,27 @@
+The LSMTree behavior TLC found that matches logged states 1..10.
+Each line is one spec step; 'matches n' marks the state equal to logged state n.
+
+     Init  matches 1
+     seq 0  mem {}  L0 -  disk 0 files
+     Write  matches 2
+     seq 1  mem {k1@1}  L0 -  disk 0 files
+     SwitchMemtable  (hidden step inside the call behind 3)
+     seq 1  mem {}  imm {k1@1}  L0 -  disk 0 files
+     FlushJob  matches 3
+     seq 1  mem {}  L0 {k1@1}  disk 1 files
+     Write  matches 4
+     seq 2  mem {k2@2}  L0 {k1@1}  disk 1 files
+     SwitchMemtable  (hidden step inside the call behind 5)
+     seq 2  mem {}  imm {k2@2}  L0 {k1@1}  disk 1 files
+     FlushJob  matches 5
+     seq 2  mem {}  L0 {k2@2} {k1@1}  disk 2 files
+     PickLeveled / PickUniversal  matches 6
+     seq 2  mem {}  L0 {k2@2} {k1@1}  disk 2 files  job {k1@1} -> L3 picked
+     TrivialMove  matches 7
+     seq 2  mem {}  L0 {k2@2}  L3 {k1@1}  disk 2 files
+     IngestFile  matches 8
+     seq 3  mem {}  L0 {k1@3} {k2@2}  L3 {k1@1}  disk 3 files
+     PickLeveled / PickUniversal  matches 9
+     seq 3  mem {}  L0 {k1@3} {k2@2}  L3 {k1@1}  disk 3 files  job {k2@2} -> L3 picked
+     TrivialMove  matches 10
+     seq 3  mem {}  L0 {k1@3}  L3 {k1@1} {k2@2}  disk 3 files
