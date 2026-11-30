@@ -1,0 +1,49 @@
+The LSMTree behavior TLC found that matches logged states 1..18.
+Each line is one spec step; 'matches n' marks the state equal to logged state n.
+
+     Init  matches 1
+     seq 0  mem {}  L0 -  disk 0 files
+     Write  matches 2
+     seq 1  mem {k1@1}  L0 -  disk 0 files
+     Write  matches 3
+     seq 2  mem {k1@1, k2@2}  L0 -  disk 0 files
+     SwitchMemtable  (hidden step inside the call behind 4)
+     seq 2  mem {}  imm {k1@1, k2@2}  L0 -  disk 0 files
+     FlushJob  matches 4
+     seq 2  mem {}  L0 {k1@1, k2@2}  disk 1 files
+     TakeSnapshot  matches 5
+     seq 2  mem {}  L0 {k1@1, k2@2}  disk 1 files  snapshots [2]
+     Write  matches 6
+     seq 3  mem {k1@3}  L0 {k1@1, k2@2}  disk 1 files  snapshots [2]
+     Write  matches 7
+     seq 4  mem {k1@3, k2@4 del}  L0 {k1@1, k2@2}  disk 1 files  snapshots [2]
+     SwitchMemtable  (hidden step inside the call behind 8)
+     seq 4  mem {}  imm {k1@3, k2@4 del}  L0 {k1@1, k2@2}  disk 1 files  snapshots [2]
+     FlushJob  matches 8
+     seq 4  mem {}  L0 {k1@3, k2@4 del} {k1@1, k2@2}  disk 2 files  snapshots [2]
+     PickLeveled / PickUniversal  matches 9
+     seq 4  mem {}  L0 {k1@3, k2@4 del} {k1@1, k2@2}  disk 2 files  job {k1@1, k2@2} {k1@3, k2@4 del} -> L3 picked  snapshots [2]
+     WriteOutputs  matches 10
+     seq 4  mem {}  L0 {k1@3, k2@4 del} {k1@1, k2@2}  disk 3 files  job {k1@1, k2@2} {k1@3, k2@4 del} -> L3 wrote {k1@3, k1@1, k2@4 del, k2@2}  snapshots [2]
+     InstallCompaction  (hidden step inside the call behind 11)
+     seq 4  mem {}  L0 -  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  snapshots [2]
+     PurgeObsoleteFiles  matches 11
+     seq 4  mem {}  L0 -  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 1 files  snapshots [2]
+     ReleaseSnapshot  matches 12
+     seq 4  mem {}  L0 -  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 1 files
+     Write  matches 13
+     seq 5  mem {k3@5}  L0 -  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 1 files
+     SwitchMemtable  (hidden step inside the call behind 14)
+     seq 5  mem {}  imm {k3@5}  L0 -  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 1 files
+     FlushJob  matches 14
+     seq 5  mem {}  L0 {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 2 files
+     Ref  matches 15
+     seq 5  mem {}  L0 {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 2 files  pinned {k3@5} {k1@3, k1@1, k2@4 del, k2@2}
+     Write  matches 16
+     seq 6  mem {k0@6}  L0 {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 2 files  pinned {k3@5} {k1@3, k1@1, k2@4 del, k2@2}
+     SwitchMemtable  (hidden step inside the call behind 17)
+     seq 6  mem {}  imm {k0@6}  L0 {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 2 files  pinned {k3@5} {k1@3, k1@1, k2@4 del, k2@2}
+     FlushJob  matches 17
+     seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  pinned {k3@5} {k1@3, k1@1, k2@4 del, k2@2}
+     PickLeveled / PickUniversal  matches 18
+     seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  job {k0@6} -> L3 picked  pinned {k3@5} {k1@3, k1@1, k2@4 del, k2@2}

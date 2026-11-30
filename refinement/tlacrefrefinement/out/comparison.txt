@@ -1,0 +1,44 @@
+C++ step and LSMTree step(s) for each logged state.
+
+  1  same   workload: (open)         C++: DB::Open (db.cc:62)  =  LSMTree: Init
+     seq 0  mem {}  L0 -  disk 0 files
+  2  same   workload: put k1         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 1  mem {k1@1}  L0 -  disk 0 files
+  3  same   workload: put k2         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 2  mem {k1@1, k2@2}  L0 -  disk 0 files
+  4  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 2  mem {}  L0 {k1@1, k2@2}  disk 1 files
+  5  same   workload: snapshot       C++: DB::GetSnapshot (db.cc:259)  =  LSMTree: TakeSnapshot
+     seq 2  mem {}  L0 {k1@1, k2@2}  disk 1 files  snapshots [2]
+  6  same   workload: put k1         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 3  mem {k1@3}  L0 {k1@1, k2@2}  disk 1 files  snapshots [2]
+  7  same   workload: delete k2      C++: DB::Delete (db.cc:241)  =  LSMTree: Write
+     seq 4  mem {k1@3, k2@4 del}  L0 {k1@1, k2@2}  disk 1 files  snapshots [2]
+  8  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 4  mem {}  L0 {k1@3, k2@4 del} {k1@1, k2@2}  disk 2 files  snapshots [2]
+  9  same   workload: flush          C++: LsmTree::PickLeveled (compaction.cc:154)  =  LSMTree: PickLeveled / PickUniversal
+     seq 4  mem {}  L0 {k1@3, k2@4 del} {k1@1, k2@2}  disk 2 files  job {k1@1, k2@2} {k1@3, k2@4 del} -> L3 picked  snapshots [2]
+ 10  same   workload: flush          C++: LsmTree::CompactWrite (compaction.cc:421)  =  LSMTree: WriteOutputs
+     seq 4  mem {}  L0 {k1@3, k2@4 del} {k1@1, k2@2}  disk 3 files  job {k1@1, k2@2} {k1@3, k2@4 del} -> L3 wrote {k1@3, k1@1, k2@4 del, k2@2}  snapshots [2]
+ 11  same   workload: flush          C++: LsmTree::CompactInstall (compaction.cc:484)  =  LSMTree: InstallCompaction + PurgeObsoleteFiles
+     seq 4  mem {}  L0 -  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 1 files  snapshots [2]
+ 12  same   workload: release s1     C++: DB::ReleaseSnapshot (db.cc:267)  =  LSMTree: ReleaseSnapshot
+     seq 4  mem {}  L0 -  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 1 files
+ 13  same   workload: put k3         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 5  mem {k3@5}  L0 -  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 1 files
+ 14  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 5  mem {}  L0 {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 2 files
+ 15  same   workload: pin            C++: DB::PinVersion (db.cc:417)  =  LSMTree: Ref
+     seq 5  mem {}  L0 {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 2 files  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
+ 16  same   workload: put k0         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 6  mem {k0@6}  L0 {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 2 files  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
+ 17  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
+ 18  same   workload: flush          C++: LsmTree::PickLeveled (compaction.cc:154)  =  LSMTree: PickLeveled / PickUniversal
+     seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  job {k0@6} -> L3 picked  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
+ 19  DIFF   workload: flush          C++: LsmTree::CompactWrite (trivial move: writes nothing) (compaction.cc:421)  =  LSMTree: no step
+     C++ reached:      seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  job {k0@6} -> L3 wrote nothing  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
+     LSMTree is still: seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  job {k0@6} -> L3 picked  pinned {k3@5} {k1@3, k1@1, k2@4 del, k2@2}
+     No LSMTree action goes from logged state 18 to this state.
+
+FAIL at logged state 19 of 25: the C++ call LsmTree::CompactWrite (trivial move: writes nothing) has no LSMTree step.
