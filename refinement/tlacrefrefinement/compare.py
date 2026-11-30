@@ -101,7 +101,9 @@ def action(a, b):  # name the LSMTree action that took spec state a to b
     if len(b["imm"]) > len(a["imm"]): return "SwitchMemtable"
     if len(b["imm"]) < len(a["imm"]): return "FlushJob"
     if len(b["comps"]) > len(a["comps"]): return "PickLeveled / PickUniversal"
-    if len(b["comps"]) < len(a["comps"]): return "InstallCompaction"
+    if len(b["comps"]) < len(a["comps"]):  # a job ended: a trivial move never wrote outputs
+        gone = [c for c in a["comps"] if c not in b["comps"]]
+        return "TrivialMove" if gone and not gone[0]["written"] else "InstallCompaction"
     if b["comps"] != a["comps"]: return "WriteOutputs"
     if len(b["exists"]) < len(a["exists"]): return "PurgeObsoleteFiles"
     if len(b["snaps"]) > len(a["snaps"]): return "TakeSnapshot"

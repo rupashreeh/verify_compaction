@@ -1,4 +1,4 @@
-The LSMTree behavior TLC found that matches logged states 1..18.
+The LSMTree behavior TLC found that matches logged states 1..24.
 Each line is one spec step; 'matches n' marks the state equal to logged state n.
 
      Init  matches 1
@@ -47,3 +47,17 @@ Each line is one spec step; 'matches n' marks the state equal to logged state n.
      seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  pinned {k3@5} {k1@3, k1@1, k2@4 del, k2@2}
      PickLeveled / PickUniversal  matches 18
      seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  job {k0@6} -> L3 picked  pinned {k3@5} {k1@3, k1@1, k2@4 del, k2@2}
+     TrivialMove  matches 19
+     seq 6  mem {}  L0 {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  pinned {k3@5} {k1@3, k1@1, k2@4 del, k2@2}
+     Unref  matches 20
+     seq 6  mem {}  L0 {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files
+     IngestFile  matches 21
+     seq 7  mem {}  L0 {k2@7, k3@7} {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 4 files
+     PickLeveled / PickUniversal  matches 22
+     seq 7  mem {}  L0 {k2@7, k3@7} {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 4 files  job {k3@5} {k2@7, k3@7} {k1@3, k1@1, k2@4 del, k2@2} -> L3 picked
+     WriteOutputs  matches 23
+     seq 7  mem {}  L0 {k2@7, k3@7} {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 5 files  job {k3@5} {k2@7, k3@7} {k1@3, k1@1, k2@4 del, k2@2} -> L3 wrote {k1@3, k2@7, k3@7}
+     InstallCompaction  (hidden step inside the call behind 24)
+     seq 7  mem {}  L0 -  L3 {k0@6} {k1@3, k2@7, k3@7}  disk 5 files
+     PurgeObsoleteFiles  matches 24
+     seq 7  mem {}  L0 -  L3 {k0@6} {k1@3, k2@7, k3@7}  disk 2 files

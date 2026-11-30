@@ -362,6 +362,20 @@ InstallCompaction(c) ==
     /\ comps' = comps \ {c}
     /\ UNCHANGED <<seq, mem, imm, hist, fd, nextId, nextEp, snaps, nsnaps, pinned, ingested>>
 
+\* Trivial move (RocksDB: Compaction::IsTrivialMove, PrepareTrivialMoveEdit).
+\* A picked job whose input files sit in one level, do not overlap each other,
+\* and overlap nothing in the output level, needs no merge. One MANIFEST record
+\* moves the same files down: no file is read or written, and no new file
+\* number is used.
+TrivialMove(c) ==
+    /\ c \in comps /\ ~c.written
+    /\ \E l \in 0..Lmax : l # c.out /\ \A f \in c.in : Lvl(f) = l
+    /\ \A f, g \in c.in : f # g => (fd[f].hi < fd[g].lo \/ fd[g].hi < fd[f].lo)
+    /\ Touching(c.out, c.in) = {}
+    /\ fd' = [f \in DOMAIN fd |-> IF f \in c.in THEN [fd[f] EXCEPT !.lvl = c.out, !.ep = c.oep] ELSE fd[f]]
+    /\ comps' = comps \ {c}
+    /\ UNCHANGED <<seq, mem, imm, hist, nextId, nextEp, V, exists, snaps, nsnaps, pinned, ingested>>
+
 \* LSM10a Ref / LSM10b Unref: a reader (a Get or an iterator) holds the
 \* current version, and lets it go.
 Ref(r)   == /\ pinned[r] = {} /\ V # {} /\ pinned' = [pinned EXCEPT ![r] = V]
@@ -390,6 +404,7 @@ Next ==
     \/ \E P \in SUBSET Runs : PickUniversal(P)
     \/ \E c \in comps : \E x \in {NoCut} \cup UNION {fd[f].ents : f \in c.in} : WriteOutputs(c, x)
     \/ \E c \in comps : InstallCompaction(c)
+    \/ \E c \in comps : TrivialMove(c)
     \/ \E r \in Readers : Ref(r) \/ Unref(r)
     \/ PurgeObsoleteFiles
 

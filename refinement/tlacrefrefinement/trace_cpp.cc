@@ -95,6 +95,7 @@ int main(int argc, char** argv) {
   std::vector<std::vector<std::string>> ops;      // each line: verb, args
   std::map<std::string, std::string> set;         // "set <option> <value>" lines
   std::ifstream in(argv[1]);
+  if (!in) { fprintf(stderr, "cannot open workload %s (run from the folder that holds it)\n", argv[1]); return 1; }
   for (std::string line; std::getline(in, line);) {
     std::istringstream is(line.substr(0, line.find('#')));
     std::vector<std::string> w;
@@ -116,6 +117,8 @@ int main(int argc, char** argv) {
     return 1;
   }
   bool universal = set["style"] == "universal";
+  if (set.count("dynamic_levels")) o.level_compaction_dynamic_level_bytes = set["dynamic_levels"] == "true";
+  if (set.count("max_bytes_for_level_base")) o.max_bytes_for_level_base = std::stoull(set["max_bytes_for_level_base"]);
   if (universal) o.compaction_style = CompactionStyle::kUniversal;
   o.level0_file_num_compaction_trigger = set.count("level0_file_num_compaction_trigger")
                                              ? std::stoi(set["level0_file_num_compaction_trigger"]) : (universal ? 3 : 2);
@@ -150,8 +153,9 @@ int main(int argc, char** argv) {
     while (uint64_t id = db->CompactStart(kDefaultCf)) {
       bool trivial = db->tree.compactions[id].trivialMove;
       Observe("pick", universal ? "LsmTree::PickUniversal" : "LsmTree::PickLeveled");
-      db->CompactWrite(id);   Observe("outputs", trivial ? "LsmTree::CompactWrite (trivial move: writes nothing)" : "LsmTree::CompactWrite");
-      db->CompactInstall(id); Observe("install", "LsmTree::CompactInstall");
+      db->CompactWrite(id);   // a trivial move writes nothing, so there is no state to log
+      if (!trivial) Observe("outputs", "LsmTree::CompactWrite");
+      db->CompactInstall(id); Observe("install", trivial ? "LsmTree::CompactInstall (trivial move: same file, one level down)" : "LsmTree::CompactInstall");
     }
   }
   for (auto& v : ghost.violations) fprintf(stderr, "C++ invariant violation: %s\n", v.c_str());
