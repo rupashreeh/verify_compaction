@@ -36,17 +36,9 @@ C++ step and LSMTree step(s) for each logged state.
      seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
  18  same   workload: flush          C++: LsmTree::PickLeveled (compaction.cc:154)  =  LSMTree: PickLeveled / PickUniversal
      seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  job {k0@6} -> L3 picked  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
- 19  same   workload: flush          C++: LsmTree::CompactInstall (trivial move: same file, one level down) (compaction.cc:484)  =  LSMTree: TrivialMove
-     seq 6  mem {}  L0 {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
- 20  same   workload: unpin          C++: DB::ReleaseVersion (db.cc:422)  =  LSMTree: Unref
-     seq 6  mem {}  L0 {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files
- 21  same   workload: ingest k2 k3   C++: DB::IngestExternalFile (db.cc:364)  =  LSMTree: IngestFile
-     seq 7  mem {}  L0 {k2@7, k3@7} {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 4 files
- 22  same   workload: ingest k2 k3   C++: LsmTree::PickLeveled (compaction.cc:154)  =  LSMTree: PickLeveled / PickUniversal
-     seq 7  mem {}  L0 {k2@7, k3@7} {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 4 files  job {k1@3, k1@1, k2@4 del, k2@2} {k2@7, k3@7} {k3@5} -> L3 picked
- 23  same   workload: ingest k2 k3   C++: LsmTree::CompactWrite (compaction.cc:421)  =  LSMTree: WriteOutputs
-     seq 7  mem {}  L0 {k2@7, k3@7} {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 5 files  job {k1@3, k1@1, k2@4 del, k2@2} {k2@7, k3@7} {k3@5} -> L3 wrote {k1@3, k2@7, k3@7}
- 24  same   workload: ingest k2 k3   C++: LsmTree::CompactInstall (compaction.cc:484)  =  LSMTree: InstallCompaction + PurgeObsoleteFiles
-     seq 7  mem {}  L0 -  L3 {k0@6} {k1@3, k2@7, k3@7}  disk 2 files
+ 19  DIFF   workload: flush          C++: LsmTree::CompactWrite (trivial move: writes nothing) (compaction.cc:421)  =  LSMTree: no step
+     C++ reached:      seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  job {k0@6} -> L3 wrote nothing  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
+     LSMTree is still: seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  job {k0@6} -> L3 picked  pinned {k3@5} {k1@3, k1@1, k2@4 del, k2@2}
+     No LSMTree action goes from logged state 18 to this state.
 
-PASS: every logged C++ state is an LSMTree state (24 of 24).
+FAIL at logged state 19 of 25: the C++ call LsmTree::CompactWrite (trivial move: writes nothing) has no LSMTree step.

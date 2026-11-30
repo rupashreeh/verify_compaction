@@ -36,15 +36,17 @@ What the C++ store did, one logged state per block.
      seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
  18  workload: flush            C++: LsmTree::PickLeveled  (compaction.cc:154)
      seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  job {k0@6} -> L3 picked  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
- 19  workload: flush            C++: LsmTree::CompactInstall (trivial move: same file, one level down)  (compaction.cc:484)
+ 19  workload: flush            C++: LsmTree::CompactWrite (trivial move: writes nothing)  (compaction.cc:421)
+     seq 6  mem {}  L0 {k0@6} {k3@5}  L3 {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  job {k0@6} -> L3 wrote nothing  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
+ 20  workload: flush            C++: LsmTree::CompactInstall  (compaction.cc:484)
      seq 6  mem {}  L0 {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files  pinned {k1@3, k1@1, k2@4 del, k2@2} {k3@5}
- 20  workload: unpin            C++: DB::ReleaseVersion  (db.cc:422)
+ 21  workload: unpin            C++: DB::ReleaseVersion  (db.cc:422)
      seq 6  mem {}  L0 {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 3 files
- 21  workload: ingest k2 k3     C++: DB::IngestExternalFile  (db.cc:364)
+ 22  workload: ingest k2 k3     C++: DB::IngestExternalFile  (db.cc:364)
      seq 7  mem {}  L0 {k2@7, k3@7} {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 4 files
- 22  workload: ingest k2 k3     C++: LsmTree::PickLeveled  (compaction.cc:154)
+ 23  workload: ingest k2 k3     C++: LsmTree::PickLeveled  (compaction.cc:154)
      seq 7  mem {}  L0 {k2@7, k3@7} {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 4 files  job {k1@3, k1@1, k2@4 del, k2@2} {k2@7, k3@7} {k3@5} -> L3 picked
- 23  workload: ingest k2 k3     C++: LsmTree::CompactWrite  (compaction.cc:421)
+ 24  workload: ingest k2 k3     C++: LsmTree::CompactWrite  (compaction.cc:421)
      seq 7  mem {}  L0 {k2@7, k3@7} {k3@5}  L3 {k0@6} {k1@3, k1@1, k2@4 del, k2@2}  disk 5 files  job {k1@3, k1@1, k2@4 del, k2@2} {k2@7, k3@7} {k3@5} -> L3 wrote {k1@3, k2@7, k3@7}
- 24  workload: ingest k2 k3     C++: LsmTree::CompactInstall  (compaction.cc:484)
+ 25  workload: ingest k2 k3     C++: LsmTree::CompactInstall  (compaction.cc:484)
      seq 7  mem {}  L0 -  L3 {k0@6} {k1@3, k2@7, k3@7}  disk 2 files
