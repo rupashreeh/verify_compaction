@@ -98,7 +98,7 @@ Every mismatch is one of three things:
 
 ### Results
 
-See [refinement/](refinement/). In short:
+See [refinement/](refinement/).
 
 - **Wiki underspecifications.** In each case RocksDB does something safe that
   the wiki does not describe, so a reader of the wiki, and our spec, would
