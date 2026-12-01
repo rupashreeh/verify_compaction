@@ -81,10 +81,10 @@ the two traces line by line then shows the exact step where RocksDB chose differ
 
 **6. Add faults and crashes**
 
-Most problems hide in the error paths. So the workloads can also fail a
-write or a sync of the WAL, an SST file or the MANIFEST, or cut the power in
-the middle of a flush or a compaction, and then reopen the store. A sweep
-script puts these faults at every point of a workload and checks each run.
+We inject faults in the workloads to test the error paths. A workload can make a write or a sync of the WAL, an SST file or the 
+MANIFEST fail, or cut the power in the middle of a flush or a compaction. After the fault, the store is reopened, and its state 
+is checked against the spec like any other step. A script tries each kind of fault at every point in a workload, runs 
+each case, and reports the ones that fail.
 
 **7. Sort the findings and report them**
 
