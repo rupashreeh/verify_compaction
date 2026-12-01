@@ -136,6 +136,9 @@ See [refinement/](refinement/).
 - Every power loss we injected inside a flush or compaction job recovered
   correctly.
 
-P.S. I used Claude to generate the reference C++ implementation, the
-workloads, the trace checkers and the programs that reproduce the bugs.
+-**Acknowledgements**
+I utilized Claude Code to assist in writing, scripting, and generating the reference 
+C++ implementation, the workloads, the trace checkers and the programs that reproduce 
+the bugs. All AI-generated code was manually audited, tested and validated by me.
+
 
