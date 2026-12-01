@@ -73,6 +73,12 @@ I run the same workload on RocksDB (v11.13.2, see
 its state in the same terms, and check that trace with TLC too. I also line up
 the C++ and RocksDB traces to see where the two stores made different choices.
 
+Why two levels of refinement? The first level, C++ against the spec, tests our own side namely the spec, the mapping from 
+a store's state to the spec's state, and the trace checker. The C++ store is built from the spec, so if it fails, the fault 
+is ours. Once it passes, we trust that pipeline. The second level runs the same pipeline on RocksDB. Since the pipeline is already 
+trusted, a RocksDB failure says something about RocksDB. It does something safe the wiki never described, or it has a bug. Comparing 
+the two traces line by line then shows the exact step where RocksDB chose differently from the C++ store.
+
 **6. Add faults and crashes**
 
 Most problems hide in the error paths. So the workloads can also fail a
