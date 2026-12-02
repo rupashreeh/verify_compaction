@@ -298,11 +298,17 @@ InstallCompaction(c) ==
     /\ comps' = comps \ {c}
     /\ UNCHANGED <<seq, mem, imm, hist, fd, nextId, nextEp, snaps, nsnaps, pinned, ingested>>
 
+\* R12: files f and g do not overlap in internal-key order. They may share a
+\* user key, as long as every version in one file is newer than every version
+\* in the other.
+IKDisjoint(f, g) == \/ \A a \in fd[f].ents, b \in fd[g].ents : IKLess(a, b)
+                    \/ \A a \in fd[f].ents, b \in fd[g].ents : IKLess(b, a)
+
 \* R4 TrivialMove: files that overlap nothing below move down unchanged.
 TrivialMove(c) ==
     /\ c \in comps /\ ~c.written
     /\ \E l \in 0..Lmax : l # c.out /\ \A f \in c.in : Lvl(f) = l
-    /\ \A f, g \in c.in : f # g => (fd[f].hi < fd[g].lo \/ fd[g].hi < fd[f].lo)
+    /\ \A f, g \in c.in : f # g => IKDisjoint(f, g)   \* R12: internal-key order, not user keys
     /\ Touching(c.out, c.in) = {}
     /\ fd' = [f \in DOMAIN fd |-> IF f \in c.in THEN [fd[f] EXCEPT !.lvl = c.out, !.ep = c.oep] ELSE fd[f]]
     /\ comps' = comps \ {c}

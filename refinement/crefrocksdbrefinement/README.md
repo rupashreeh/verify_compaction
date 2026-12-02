@@ -99,3 +99,51 @@ Our C++ store also follows the wiki, which is safe. The fix in LSMTree.tla
 lets the file go to any level where it fits, from L0 down to the level the
 wiki picks.
 
+2. Trivial moves of files that share a key. 
+The wiki says a file moves down unchanged when "there's no overlap with the key ranges in the next level", and we took "key" to mean the user key, as it's the only key the app ever sees. An internal key is how RocksDB stores each version of that user key. It's the user key plus the write's sequence number and its type (a put or a delete). RocksDB never overwrites in place, so every write to k1 creates a new internal key. Sometimes it can be several internal keys for one user key.  
+Put ( k1 , v1)    -> internal key  k1@1 (put)
+Put (k1, v2)   -> internal key  k1@3 (put)
+Delete k1 -> internal key k1@5 (delete)
+Internal keys are sorted by user key first. For the same user key, they sort by sequence number, with the newest first. 
+k1@5  <  k1@3  <  k1@1  <  k3@2
+So two L0 files that both hold k1, {k1@3} and {k1@1, k3@2}, do not overlap.  RocksDB moves both to L3 unchanged, where they then sit side by side in one level. Reads stay correct because every version in {k1@3} is newer than every version in {k1@1, k3@2}. Our spec compared user keys and rejected the trace.
+
+The [Wiki](http://github.com/meta/rocksdb/wiki/Compaction-Trivial-Move) says, "It happens when there's no overlap with the key ranges in the next level." This is correct: in internal-key order k1@3 comes before k1@1, so the two files do not overlap, and a read of k1 finds k1@3 first. But a reader of the page would call this state wrong, since one level now holds two files with the same user key.
+
+Example (RocksDB 11.13.2, leveled compaction, default options):
+
+```
+put k1        -> k1@1
+put k3        -> k3@2
+flush         L0: {k1@1, k3@2}
+put k1        -> k1@3
+flush         L0: {k1@3}  {k1@1, k3@2}
+```
+
+Both L0 files hold k1, so from the page we expected them to be merged.
+Instead RocksDB moves both, unchanged, to the base level (L3 here):
+
+```
+L3: {k1@3}  {k1@1, k3@2}
+```
+
+This is correct: in internal-key order k1@3 comes before k1@1, so the two
+files do not overlap, and a read of k1 finds k1@3 first. But a reader of the
+page would call this state wrong, since one level now holds two files with
+the same user key.
+
+Code:
+- L0 overlap is computed with the internal comparator:
+  https://github.com/facebook/rocksdb/blob/v11.13.2/db/version_set.cc#L4460-L4485
+- Trivial move uses that result for L0:
+  https://github.com/facebook/rocksdb/blob/v11.13.2/db/compaction/compaction.cc#L564-L570
+
+### Suggested text
+"Key ranges are compared as internal keys (user key, then sequence number).
+Files that share a user key can still be moved together when every version
+in one file is newer than every version in the other. After the move, they
+sit side by side in the same level, and reads still find the newest version
+first."
+
+So we considered this to be a spec issue but i think we could also consider it a wiki underspecification 
+
