@@ -5,9 +5,9 @@
 set -u
 R=${ROCKSDB:-$HOME/rocksdb}
 LIBS=${EXTRA_LIBS:-}
-for b in bug1_ingest_wal bug2_ingest_manifest bug3_import_cf; do
+for b in bug1_ingest_wal bug2_ingest_manifest bug3_import_cf bug4_flush_manifest_setoptions; do
   c++ -std=c++20 -O1 -fno-rtti -I"$R/include" "$b.cc" "$R/librocksdb.a" $LIBS -lpthread -o "$b" || exit 1
 done
-for b in bug1_ingest_wal bug2_ingest_manifest bug3_import_cf; do echo "=== $b"; ./$b; done
+for b in bug1_ingest_wal bug2_ingest_manifest bug3_import_cf bug4_flush_manifest_setoptions; do echo "=== $b"; ./$b; done
 echo "=== bug1_ingest_wal syncwal   (control: sync the WAL first, and both writes survive)"
 ./bug1_ingest_wal syncwal
