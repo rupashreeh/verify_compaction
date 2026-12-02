@@ -126,6 +126,8 @@ int main(int argc, char** argv) {
   Observe("none", "DB::Open");
 
   std::map<std::string, const Snapshot*> snaps;
+  bool holdNext = false;                          // "hold": the next compaction pauses right after its pick
+  uint64_t held = 0;                              // the paused job
   int nsnaps = 0, ningest = 0, maxKey = 0;
   for (auto& w : ops) {
     const std::string& v = w[0];
@@ -140,6 +142,14 @@ int main(int argc, char** argv) {
     else if (v == "release") { db->ReleaseSnapshot(snaps[w[1]]); Observe("release", "DB::ReleaseSnapshot"); }
     else if (v == "pin") { pin = db->PinVersion(kDefaultCf); Observe("pin", "DB::PinVersion"); }
     else if (v == "unpin") { db->ReleaseVersion(&pin); pin.reset(); Observe("unpin", "DB::ReleaseVersion"); }
+    else if (v == "hold") { holdNext = true; continue; }
+    else if (v == "release_hold" && held) {        // the paused job writes its outputs and installs them
+      uint64_t id = held; held = 0;
+      bool trivial = db->tree.compactions[id].trivialMove;
+      db->CompactWrite(id);
+      if (!trivial) Observe("outputs", "LsmTree::CompactWrite");
+      db->CompactInstall(id); Observe("install", trivial ? "LsmTree::CompactInstall (trivial move: same file, one level down)" : "LsmTree::CompactInstall");
+    }
     else if (v == "ingest") {
       std::string path = "ext/" + std::to_string(++ningest) + ".sst";
       SstFileWriter fw(&env);
@@ -153,6 +163,7 @@ int main(int argc, char** argv) {
     while (uint64_t id = db->CompactStart(kDefaultCf)) {
       bool trivial = db->tree.compactions[id].trivialMove;
       Observe("pick", universal ? "LsmTree::PickUniversal" : "LsmTree::PickLeveled");
+      if (holdNext) { holdNext = false; held = id; continue; }  // paused until "release_hold"
       db->CompactWrite(id);   // a trivial move writes nothing, so there is no state to log
       if (!trivial) Observe("outputs", "LsmTree::CompactWrite");
       db->CompactInstall(id); Observe("install", trivial ? "LsmTree::CompactInstall (trivial move: same file, one level down)" : "LsmTree::CompactInstall");

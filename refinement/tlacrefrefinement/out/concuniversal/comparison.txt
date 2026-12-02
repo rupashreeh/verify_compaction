@@ -1,0 +1,42 @@
+C++ step and LSMTree step(s) for each logged state.
+
+  1  same   workload: (open)         C++: DB::Open (db.cc:62)  =  LSMTree: Init
+     seq 0  mem {}  L0 -  disk 0 files
+  2  same   workload: put k1         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 1  mem {k1@1}  L0 -  disk 0 files
+  3  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 1  mem {}  L0 {k1@1}  disk 1 files
+  4  same   workload: put k2         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 2  mem {k2@2}  L0 {k1@1}  disk 1 files
+  5  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 2  mem {}  L0 {k2@2} {k1@1}  disk 2 files
+  6  same   workload: put k3         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 3  mem {k3@3}  L0 {k2@2} {k1@1}  disk 2 files
+  7  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 3  mem {}  L0 {k3@3} {k2@2} {k1@1}  disk 3 files
+  8  same   workload: flush          C++: LsmTree::PickUniversal (compaction.cc:232)  =  LSMTree: PickLeveled / PickUniversal
+     seq 3  mem {}  L0 {k3@3} {k2@2} {k1@1}  disk 3 files  job {k1@1} {k2@2} {k3@3} -> L3 picked
+  9  same   workload: flush          C++: LsmTree::CompactWrite (compaction.cc:421)  =  LSMTree: WriteOutputs
+     seq 3  mem {}  L0 {k3@3} {k2@2} {k1@1}  disk 4 files  job {k1@1} {k2@2} {k3@3} -> L3 wrote {k1@1, k2@2, k3@3}
+ 10  same   workload: flush          C++: LsmTree::CompactInstall (compaction.cc:484)  =  LSMTree: InstallCompaction + PurgeObsoleteFiles
+     seq 3  mem {}  L0 -  L3 {k1@1, k2@2, k3@3}  disk 1 files
+ 11  same   workload: put k1         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 4  mem {k1@4}  L0 -  L3 {k1@1, k2@2, k3@3}  disk 1 files
+ 12  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 4  mem {}  L0 {k1@4}  L3 {k1@1, k2@2, k3@3}  disk 2 files
+ 13  same   workload: put k2         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 5  mem {k2@5}  L0 {k1@4}  L3 {k1@1, k2@2, k3@3}  disk 2 files
+ 14  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 5  mem {}  L0 {k2@5} {k1@4}  L3 {k1@1, k2@2, k3@3}  disk 3 files
+ 15  same   workload: flush          C++: LsmTree::PickUniversal (compaction.cc:232)  =  LSMTree: PickLeveled / PickUniversal
+     seq 5  mem {}  L0 {k2@5} {k1@4}  L3 {k1@1, k2@2, k3@3}  disk 3 files  job {k1@4} {k2@5} -> L2 picked
+ 16  same   workload: flush          C++: LsmTree::CompactWrite (compaction.cc:421)  =  LSMTree: WriteOutputs
+     seq 5  mem {}  L0 {k2@5} {k1@4}  L3 {k1@1, k2@2, k3@3}  disk 4 files  job {k1@4} {k2@5} -> L2 wrote {k1@4, k2@5}
+ 17  same   workload: flush          C++: LsmTree::CompactInstall (compaction.cc:484)  =  LSMTree: InstallCompaction + PurgeObsoleteFiles
+     seq 5  mem {}  L0 -  L2 {k1@4, k2@5}  L3 {k1@1, k2@2, k3@3}  disk 2 files
+ 18  same   workload: put k3         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 6  mem {k3@6}  L0 -  L2 {k1@4, k2@5}  L3 {k1@1, k2@2, k3@3}  disk 2 files
+ 19  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 6  mem {}  L0 {k3@6}  L2 {k1@4, k2@5}  L3 {k1@1, k2@2, k3@3}  disk 3 files
+
+PASS: every logged C++ state is an LSMTree state (19 of 19).

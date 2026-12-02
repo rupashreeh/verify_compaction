@@ -1,0 +1,40 @@
+What the C++ store did, one logged state per block.
+
+  1  workload: (open)           C++: DB::Open  (db.cc:62)
+     seq 0  mem {}  L0 -  disk 0 files
+  2  workload: put k1           C++: DB::Put  (db.cc:235)
+     seq 1  mem {k1@1}  L0 -  disk 0 files
+  3  workload: flush            C++: DB::Flush  (db.cc:284)
+     seq 1  mem {}  L0 {k1@1}  disk 1 files
+  4  workload: put k2           C++: DB::Put  (db.cc:235)
+     seq 2  mem {k2@2}  L0 {k1@1}  disk 1 files
+  5  workload: flush            C++: DB::Flush  (db.cc:284)
+     seq 2  mem {}  L0 {k2@2} {k1@1}  disk 2 files
+  6  workload: put k3           C++: DB::Put  (db.cc:235)
+     seq 3  mem {k3@3}  L0 {k2@2} {k1@1}  disk 2 files
+  7  workload: flush            C++: DB::Flush  (db.cc:284)
+     seq 3  mem {}  L0 {k3@3} {k2@2} {k1@1}  disk 3 files
+  8  workload: flush            C++: LsmTree::PickUniversal  (compaction.cc:232)
+     seq 3  mem {}  L0 {k3@3} {k2@2} {k1@1}  disk 3 files  job {k1@1} {k2@2} {k3@3} -> L3 picked
+  9  workload: flush            C++: LsmTree::CompactWrite  (compaction.cc:421)
+     seq 3  mem {}  L0 {k3@3} {k2@2} {k1@1}  disk 4 files  job {k1@1} {k2@2} {k3@3} -> L3 wrote {k1@1, k2@2, k3@3}
+ 10  workload: flush            C++: LsmTree::CompactInstall  (compaction.cc:484)
+     seq 3  mem {}  L0 -  L3 {k1@1, k2@2, k3@3}  disk 1 files
+ 11  workload: put k1           C++: DB::Put  (db.cc:235)
+     seq 4  mem {k1@4}  L0 -  L3 {k1@1, k2@2, k3@3}  disk 1 files
+ 12  workload: flush            C++: DB::Flush  (db.cc:284)
+     seq 4  mem {}  L0 {k1@4}  L3 {k1@1, k2@2, k3@3}  disk 2 files
+ 13  workload: put k2           C++: DB::Put  (db.cc:235)
+     seq 5  mem {k2@5}  L0 {k1@4}  L3 {k1@1, k2@2, k3@3}  disk 2 files
+ 14  workload: flush            C++: DB::Flush  (db.cc:284)
+     seq 5  mem {}  L0 {k2@5} {k1@4}  L3 {k1@1, k2@2, k3@3}  disk 3 files
+ 15  workload: flush            C++: LsmTree::PickUniversal  (compaction.cc:232)
+     seq 5  mem {}  L0 {k2@5} {k1@4}  L3 {k1@1, k2@2, k3@3}  disk 3 files  job {k1@4} {k2@5} -> L2 picked
+ 16  workload: flush            C++: LsmTree::CompactWrite  (compaction.cc:421)
+     seq 5  mem {}  L0 {k2@5} {k1@4}  L3 {k1@1, k2@2, k3@3}  disk 4 files  job {k1@4} {k2@5} -> L2 wrote {k1@4, k2@5}
+ 17  workload: flush            C++: LsmTree::CompactInstall  (compaction.cc:484)
+     seq 5  mem {}  L0 -  L2 {k1@4, k2@5}  L3 {k1@1, k2@2, k3@3}  disk 2 files
+ 18  workload: put k3           C++: DB::Put  (db.cc:235)
+     seq 6  mem {k3@6}  L0 -  L2 {k1@4, k2@5}  L3 {k1@1, k2@2, k3@3}  disk 2 files
+ 19  workload: flush            C++: DB::Flush  (db.cc:284)
+     seq 6  mem {}  L0 {k3@6}  L2 {k1@4, k2@5}  L3 {k1@1, k2@2, k3@3}  disk 3 files

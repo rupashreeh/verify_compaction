@@ -1,0 +1,40 @@
+RocksDB step and LSMTree step(s) for each logged state.
+
+  1  same   workload: (open)         RocksDB: DB::Open (db/db_impl/db_impl_open.cc:2384)  =  LSMTree: Init
+     seq 0  mem {}  L0 -  disk 0 files
+  2  same   workload: put k1         RocksDB: DBImpl::Put (db/db_impl/db_impl_write.cc:97)  =  LSMTree: Write
+     seq 1  mem {k1@1}  L0 -  disk 0 files
+  3  same   workload: flush          RocksDB: DBImpl::Flush (db/db_impl/db_impl_compaction_flush.cc:2390)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 1  mem {}  L0 {k1@1}  disk 1 files
+  4  same   workload: put k2         RocksDB: DBImpl::Put (db/db_impl/db_impl_write.cc:97)  =  LSMTree: Write
+     seq 2  mem {k2@2}  L0 {k1@1}  disk 1 files
+  5  same   workload: flush          RocksDB: DBImpl::Flush (db/db_impl/db_impl_compaction_flush.cc:2390)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 2  mem {}  L0 {k2@2} {k1@1}  disk 2 files
+  6  same   workload: put k3         RocksDB: DBImpl::Put (db/db_impl/db_impl_write.cc:97)  =  LSMTree: Write
+     seq 3  mem {k3@3}  L0 {k2@2} {k1@1}  disk 2 files
+  7  same   workload: flush          RocksDB: DBImpl::Flush (db/db_impl/db_impl_compaction_flush.cc:2390)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 3  mem {}  L0 {k3@3} {k2@2} {k1@1}  disk 3 files
+  8  same   workload: flush          RocksDB: UniversalCompactionPicker::PickCompaction (UniversalSizeAmplification) (db/compaction/compaction_picker_universal.cc:630)  =  LSMTree: PickLeveled / PickUniversal
+     seq 3  mem {}  L0 {k3@3} {k2@2} {k1@1}  disk 3 files  job {k1@1} {k2@2} {k3@3} -> L3 picked
+  9  same   workload: put k1         RocksDB: DBImpl::Put (db/db_impl/db_impl_write.cc:97)  =  LSMTree: Write
+     seq 4  mem {k1@4}  L0 {k3@3} {k2@2} {k1@1}  disk 3 files  job {k1@1} {k2@2} {k3@3} -> L3 picked
+ 10  same   workload: flush          RocksDB: DBImpl::Flush (db/db_impl/db_impl_compaction_flush.cc:2390)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 4  mem {}  L0 {k1@4} {k3@3} {k2@2} {k1@1}  disk 4 files  job {k1@1} {k2@2} {k3@3} -> L3 picked
+ 11  same   workload: put k2         RocksDB: DBImpl::Put (db/db_impl/db_impl_write.cc:97)  =  LSMTree: Write
+     seq 5  mem {k2@5}  L0 {k1@4} {k3@3} {k2@2} {k1@1}  disk 4 files  job {k1@1} {k2@2} {k3@3} -> L3 picked
+ 12  same   workload: flush          RocksDB: DBImpl::Flush (db/db_impl/db_impl_compaction_flush.cc:2390)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 5  mem {}  L0 {k2@5} {k1@4} {k3@3} {k2@2} {k1@1}  disk 5 files  job {k1@1} {k2@2} {k3@3} -> L3 picked
+ 13  same   workload: put k3         RocksDB: DBImpl::Put (db/db_impl/db_impl_write.cc:97)  =  LSMTree: Write
+     seq 6  mem {k3@6}  L0 {k2@5} {k1@4} {k3@3} {k2@2} {k1@1}  disk 5 files  job {k1@1} {k2@2} {k3@3} -> L3 picked
+ 14  same   workload: flush          RocksDB: DBImpl::Flush (db/db_impl/db_impl_compaction_flush.cc:2390)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 6  mem {}  L0 {k3@6} {k2@5} {k1@4} {k3@3} {k2@2} {k1@1}  disk 6 files  job {k1@1} {k2@2} {k3@3} -> L3 picked
+ 15  same   workload: release_hold   RocksDB: CompactionJob::Install (db/compaction/compaction_job.cc:1337)  =  LSMTree: WriteOutputs + InstallCompaction
+     seq 6  mem {}  L0 {k3@6} {k2@5} {k1@4}  L3 {k1@1, k2@2, k3@3}  disk 7 files
+ 16  same   workload: release_hold   RocksDB: UniversalCompactionPicker::PickCompaction (UniversalSizeAmplification) (db/compaction/compaction_picker_universal.cc:630)  =  LSMTree: PurgeObsoleteFiles + PickLeveled / PickUniversal
+     seq 6  mem {}  L0 {k3@6} {k2@5} {k1@4}  L3 {k1@1, k2@2, k3@3}  disk 4 files  job {k1@1, k2@2, k3@3} {k1@4} {k2@5} {k3@6} -> L3 picked
+ 17  same   workload: release_hold   RocksDB: CompactionJob::Install (db/compaction/compaction_job.cc:1337)  =  LSMTree: WriteOutputs + InstallCompaction
+     seq 6  mem {}  L0 -  L3 {k1@4, k2@5, k3@6}  disk 5 files
+ 18  same   workload: release_hold   RocksDB: DBImpl::PurgeObsoleteFiles (db/db_impl/db_impl_files.cc:553)  =  LSMTree: PurgeObsoleteFiles
+     seq 6  mem {}  L0 -  L3 {k1@4, k2@5, k3@6}  disk 1 files
+
+PASS: every logged RocksDB state is an LSMTree state (18 of 18).

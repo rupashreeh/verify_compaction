@@ -18,12 +18,15 @@
 // back from the value. An ingested value "i<n>" gets ingestion n's number.
 #include <dirent.h>
 
+#include <chrono>
+#include <condition_variable>
 #include <cstdio>
 #include <fstream>
 #include <map>
 #include <mutex>
 #include <set>
 #include <sstream>
+#include <thread>
 
 #include "rocksdb/db.h"
 #include "rocksdb/listener.h"
@@ -56,6 +59,9 @@ std::set<uint64_t> pinned;                     // file numbers of the pinned ver
 std::map<int, std::string> running;            // compaction job id -> its cs entry
 std::vector<std::string> obs, kinds, calls, lines;
 std::string curLine = "(open)";
+bool holdNext = false;                         // "hold": the next compaction pauses right after it starts
+int held = 0;                                  // compactions paused now
+std::condition_variable heldCv;
 
 // A file is the set of its entries (no file number), with real sequence numbers.
 std::string FileTla(uint64_t num, const std::string& name) {
@@ -119,6 +125,13 @@ struct Listener : public EventListener {
     running[ci.job_id] = "[in |-> " + Set(in) + ", out |-> " + std::to_string(ci.output_level) +
                          ", written |-> FALSE, outs |-> {}]";
     Observe("pick", (opts.compaction_style == kCompactionStyleUniversal ? std::string("UniversalCompactionPicker::PickCompaction (") : std::string("LevelCompactionPicker::PickCompaction (")) + GetCompactionReasonString(ci.compaction_reason) + ")");
+    if (holdNext) {  // pause this job until "release_hold"
+      holdNext = false;
+      held++;
+      std::unique_lock<std::mutex> u(mu, std::adopt_lock);
+      heldCv.wait(u, [] { return held == 0; });
+      u.release();
+    }
   }
   void OnCompactionCompleted(DB*, const CompactionJobInfo& ci) override {
     std::lock_guard<std::mutex> l(mu);
@@ -193,6 +206,8 @@ int main(int argc, char** argv) {
       for (auto& lv : cf.levels) for (auto& f : lv.files) { FileTla(f.file_number, f.relative_filename); pinned.insert(f.file_number); }
       Observe("pin", "DBImpl::NewIterator");
     }
+    else if (v == "hold") { holdNext = true; continue; }
+    else if (v == "release_hold") { held = 0; heldCv.notify_all(); }
     else if (v == "unpin") { pinIt.reset(); pinned.clear(); Observe("unpin", "(iterator deleted)"); }
     else if (v == "ingest") {
       std::string path = dir + "_ext" + std::to_string(++ningest) + ".sst", val = "i" + std::to_string(ningest);
@@ -208,11 +223,21 @@ int main(int argc, char** argv) {
     // run every due compaction to the end; the listener logs each start and end
     l.unlock();
     db->SetOptions({{"disable_auto_compactions", "false"}});
-    db->WaitForCompact(WaitForCompactOptions());
+    if (!holdNext && held == 0) db->WaitForCompact(WaitForCompactOptions());
+    else {                                          // a job is (or will be) paused: wait until only it runs
+      for (int t = 0; t < 300; t++) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        uint64_t run = 0;
+        db->GetIntProperty("rocksdb.num-running-compactions", &run);
+        std::lock_guard<std::mutex> g(mu);
+        if (!holdNext && run == static_cast<uint64_t>(held) && t > 20) break;
+      }
+    }
     db->SetOptions({{"disable_auto_compactions", "true"}});
     l.lock();
     Observe("purge", "DBImpl::PurgeObsoleteFiles");             // obsolete files go after a compaction ends
   }
+  { std::lock_guard<std::mutex> g(mu); held = 0; heldCv.notify_all(); }   // never leave a job paused
   uint64_t lastSeq = db->GetLatestSequenceNumber();
   pinIt.reset();
   for (auto& [n, s] : snapOf) db->ReleaseSnapshot(s);
