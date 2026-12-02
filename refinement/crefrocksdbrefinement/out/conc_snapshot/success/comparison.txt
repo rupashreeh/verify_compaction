@@ -1,0 +1,28 @@
+RocksDB step and LSMTree step(s) for each logged state.
+
+  1  same   workload: (open)         RocksDB: DB::Open (db/db_impl/db_impl_open.cc:2384)  =  LSMTree: Init
+     seq 0  mem {}  L0 -  disk 0 files
+  2  same   workload: put k1         RocksDB: DBImpl::Put (db/db_impl/db_impl_write.cc:97)  =  LSMTree: Write
+     seq 1  mem {k1@1}  L0 -  disk 0 files
+  3  same   workload: flush          RocksDB: DBImpl::Flush (db/db_impl/db_impl_compaction_flush.cc:2390)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 1  mem {}  L0 {k1@1}  disk 1 files
+  4  same   workload: snapshot       RocksDB: DBImpl::GetSnapshot (db/db_impl/db_impl.cc:6073)  =  LSMTree: TakeSnapshot
+     seq 1  mem {}  L0 {k1@1}  disk 1 files  snapshots [1]
+  5  same   workload: put k1         RocksDB: DBImpl::Put (db/db_impl/db_impl_write.cc:97)  =  LSMTree: Write
+     seq 2  mem {k1@2}  L0 {k1@1}  disk 1 files  snapshots [1]
+  6  same   workload: flush          RocksDB: DBImpl::Flush (db/db_impl/db_impl_compaction_flush.cc:2390)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 2  mem {}  L0 {k1@2} {k1@1}  disk 2 files  snapshots [1]
+  7  same   workload: flush          RocksDB: LevelCompactionPicker::PickCompaction (LevelL0FilesNum) (db/compaction/compaction_picker_level.cc:1000)  =  LSMTree: PickLeveled / PickUniversal
+     seq 2  mem {}  L0 {k1@2} {k1@1}  disk 2 files  job {k1@1} {k1@2} -> L3 picked  snapshots [1]
+  8  same   workload: release s1     RocksDB: DBImpl::ReleaseSnapshot (db/db_impl/db_impl.cc:6367)  =  LSMTree: ReleaseSnapshot
+     seq 2  mem {}  L0 {k1@2} {k1@1}  disk 2 files  job {k1@1} {k1@2} -> L3 picked
+  9  same   workload: release_hold   RocksDB: DBImpl::BackgroundCompaction (trivial move) (db/db_impl/db_impl_compaction_flush.cc:5292)  =  LSMTree: TrivialMove
+     seq 2  mem {}  L0 -  L3 {k1@1} {k1@2}  disk 2 files
+ 10  same   workload: release_hold   RocksDB: LevelCompactionPicker::PickCompaction (BottommostFiles) (db/compaction/compaction_picker_level.cc:1000)  =  LSMTree: PickLeveled / PickUniversal
+     seq 2  mem {}  L0 -  L3 {k1@1} {k1@2}  disk 2 files  job {k1@1} {k1@2} -> L3 picked
+ 11  same   workload: release_hold   RocksDB: CompactionJob::Install (db/compaction/compaction_job.cc:1337)  =  LSMTree: WriteOutputs + InstallCompaction
+     seq 2  mem {}  L0 -  L3 {k1@2}  disk 2 files
+ 12  same   workload: release_hold   RocksDB: DBImpl::PurgeObsoleteFiles (db/db_impl/db_impl_files.cc:553)  =  LSMTree: PurgeObsoleteFiles
+     seq 2  mem {}  L0 -  L3 {k1@2}  disk 1 files
+
+PASS: every logged RocksDB state is an LSMTree state (12 of 12).

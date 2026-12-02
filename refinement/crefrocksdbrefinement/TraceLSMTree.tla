@@ -38,6 +38,7 @@ Act(kind) ==
     CASE kind = "write"   -> \E k \in Keys, d \in BOOLEAN : Write(k, d)
       [] kind = "flush"   -> \E n \in 1..Len(imm) : FlushJob(n)
       [] kind = "pick"    -> \/ \E n \in 0..Lmax, f \in V, o \in 1..Lmax : PickLeveled(n, f, o)
+                             \/ \E n \in 1..Lmax, f \in V : PickSameLevel(n, f)
                              \/ \E P \in SUBSET Runs : PickUniversal(P)
       [] kind = "outputs" -> \E c \in comps : \E x \in {NoCut} \cup UNION {fd[f].ents : f \in c.in} : WriteOutputs(c, x)
       [] kind = "install" -> (\E c \in comps : InstallCompaction(c) \/ TrivialMove(c)) \/ PurgeObsoleteFiles

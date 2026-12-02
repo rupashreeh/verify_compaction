@@ -1,0 +1,24 @@
+C++ step and LSMTree step(s) for each logged state.
+
+  1  same   workload: (open)         C++: DB::Open (db.cc:62)  =  LSMTree: Init
+     seq 0  mem {}  L0 -  disk 0 files
+  2  same   workload: put k1         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 1  mem {k1@1}  L0 -  disk 0 files
+  3  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 1  mem {}  L0 {k1@1}  disk 1 files
+  4  same   workload: snapshot       C++: DB::GetSnapshot (db.cc:259)  =  LSMTree: TakeSnapshot
+     seq 1  mem {}  L0 {k1@1}  disk 1 files  snapshots [1]
+  5  same   workload: put k1         C++: DB::Put (db.cc:235)  =  LSMTree: Write
+     seq 2  mem {k1@2}  L0 {k1@1}  disk 1 files  snapshots [1]
+  6  same   workload: flush          C++: DB::Flush (db.cc:284)  =  LSMTree: SwitchMemtable + FlushJob
+     seq 2  mem {}  L0 {k1@2} {k1@1}  disk 2 files  snapshots [1]
+  7  same   workload: flush          C++: LsmTree::PickLeveled (compaction.cc:154)  =  LSMTree: PickLeveled / PickUniversal
+     seq 2  mem {}  L0 {k1@2} {k1@1}  disk 2 files  job {k1@1} {k1@2} -> L3 picked  snapshots [1]
+  8  same   workload: release s1     C++: DB::ReleaseSnapshot (db.cc:267)  =  LSMTree: ReleaseSnapshot
+     seq 2  mem {}  L0 {k1@2} {k1@1}  disk 2 files  job {k1@1} {k1@2} -> L3 picked
+  9  DIFF   workload: release_hold   C++: LsmTree::CompactWrite (compaction.cc:421)  =  LSMTree: no step
+     C++ reached:      seq 2  mem {}  L0 {k1@2} {k1@1}  disk 2 files  job {k1@1} {k1@2} -> L3 wrote {k1@2}
+     LSMTree is still: seq 2  mem {}  L0 {k1@2} {k1@1}  disk 2 files  job {k1@1} {k1@2} -> L3 picked
+     No LSMTree action goes from logged state 8 to this state.
+
+FAIL at logged state 9 of 10: the C++ call LsmTree::CompactWrite has no LSMTree step.

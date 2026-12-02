@@ -38,6 +38,7 @@ Act(kind) ==
     CASE kind = "write"   -> \E k \in Keys, d \in BOOLEAN : Write(k, d)
       [] kind = "flush"   -> \E n \in 1..Len(imm) : FlushJob(n)
       [] kind = "pick"    -> \/ \E n \in 0..Lmax, f \in V, o \in 1..Lmax : PickLeveled(n, f, o)
+                             \/ \E n \in 1..Lmax, f \in V : PickSameLevel(n, f)
                              \/ \E P \in SUBSET Runs : PickUniversal(P)
       [] kind = "outputs" -> \E c \in comps : \E x \in {NoCut} \cup UNION {fd[f].ents : f \in c.in} : WriteOutputs(c, x)
       [] kind = "install" -> (\E c \in comps : InstallCompaction(c) \/ TrivialMove(c)) \/ PurgeObsoleteFiles
@@ -45,6 +46,7 @@ Act(kind) ==
       [] kind = "release" -> \E x \in snaps : ReleaseSnapshot(x)
       [] kind = "pin"     -> \E r \in Readers : Ref(r)
       [] kind = "unpin"   -> (\E r \in Readers : Unref(r)) \/ PurgeObsoleteFiles
+      [] kind = "purge"   -> PurgeObsoleteFiles
       [] kind = "ingest"  -> \E K \in SUBSET Keys : K # {} /\ (IngestFile(K) \/ IngestBehindFile(K))
       [] OTHER            -> FALSE
 
@@ -52,6 +54,7 @@ Act(kind) ==
 \* own line. Every file and job it makes must show in the next logged state.
 Hidden == \/ SwitchMemtable
           \/ \E n \in 1..Len(imm) : FlushJob(n)
+          \/ \E c \in comps : \E x \in {NoCut} \cup UNION {fd[f].ents : f \in c.in} : WriteOutputs(c, x)
           \/ \E c \in comps : InstallCompaction(c)
           \/ PurgeObsoleteFiles
           \/ \E r \in Readers : Unref(r)

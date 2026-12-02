@@ -250,6 +250,17 @@ PickLeveled(n, f, o) ==
           /\ comps' = comps \cup {NewJob(I, o, 0)}
     /\ UNCHANGED <<seq, mem, imm, hist, fd, nextId, nextEp, V, exists, snaps, nsnaps, pinned, ingested>>
 
+\* R9 PickSameLevel: leveled. A file of Ln (n >= 1), with the files it shares a
+\* user key with, is recompacted into Ln itself. RocksDB does this for
+\* "bottommost files" once the snapshots that kept their old versions are gone.
+PickSameLevel(n, f) ==
+    /\ Style = "level" /\ Cardinality(comps) < MaxComps
+    /\ n \in 1..LastOut /\ f \in InLevel(n)
+    /\ LET I == IF FixCleanCut THEN Closure({f}, n) ELSE {f}
+       IN /\ FixSkipBusy => (I \cap Busy = {} /\ ~OutRangeBusy(n, LoS(I), HiS(I)))
+          /\ comps' = comps \cup {NewJob(I, n, 0)}
+    /\ UNCHANGED <<seq, mem, imm, hist, fd, nextId, nextEp, V, exists, snaps, nsnaps, pinned, ingested>>
+
 \* LSM6 PickUniversal: neighboring runs merged into one.
 UOut(P) ==
     LET old   == CHOOSE R \in P : \A Q \in P : RPos(Q) <= RPos(R)
@@ -337,6 +348,7 @@ Next ==
     \/ \E K \in SUBSET Keys : K # {} /\ IngestBehindFile(K)
     \/ \E K \in SUBSET Keys : K # {} /\ IngestFile(K)
     \/ \E n \in 0..Lmax, f \in V, o \in 1..Lmax : PickLeveled(n, f, o)
+    \/ \E n \in 1..Lmax, f \in V : PickSameLevel(n, f)
     \/ \E P \in SUBSET Runs : PickUniversal(P)
     \/ \E c \in comps : \E x \in {NoCut} \cup UNION {fd[f].ents : f \in c.in} : WriteOutputs(c, x)
     \/ \E c \in comps : InstallCompaction(c)
