@@ -39,6 +39,7 @@ Act(kind) ==
       [] kind = "flush"   -> \E n \in 1..Len(imm) : FlushJob(n)
       [] kind = "pick"    -> \/ \E n \in 0..Lmax, f \in V, o \in 1..Lmax : PickLeveled(n, f, o)
                              \/ \E n \in 1..Lmax, f \in V : PickSameLevel(n, f)
+                             \/ \E F \in SUBSET InLevel(0), o \in 1..Lmax : PickL0Move(F, o)
                              \/ \E P \in SUBSET Runs : PickUniversal(P)
       [] kind = "outputs" -> \E c \in comps : \E x \in {NoCut} \cup UNION {fd[f].ents : f \in c.in} : WriteOutputs(c, x)
       [] kind = "install" -> (\E c \in comps : InstallCompaction(c) \/ TrivialMove(c)) \/ PurgeObsoleteFiles

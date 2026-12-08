@@ -1,0 +1,40 @@
+--- refinement/crefrocksdbrefinement/LSMTree.tla	2026-12-09 03:30:17.766068938 +0000
++++ refinement/crefrocksdbrefinement/LSMTree.tla	2026-12-09 05:47:08.894216138 +0000
+@@ -339,6 +339,19 @@
+        IN D # {} /\ exists' = exists \ D
+     /\ UNCHANGED <<seq, mem, imm, hist, fd, nextId, nextEp, V, comps, snaps, nsnaps, pinned, ingested>>
+ 
++\* R13 PickL0Move: the oldest L0 files move to the base level on their own,
++\* when they overlap nothing there. Newer L0 files that share their keys stay
++\* in L0, above them.
++PickL0Move(F, o) ==
++    /\ Style = "level" /\ Cardinality(comps) < MaxComps
++    /\ F # {} /\ F \subseteq InLevel(0) /\ F \cap Busy = {}
++    /\ 1 <= o /\ o <= LastOut /\ \A l \in 1..(o - 1) : InLevel(l) = {}
++    /\ \A f \in F, g \in InLevel(0) \ F : fd[f].ep < fd[g].ep
++    /\ \A f, g \in F : f # g => IKDisjoint(f, g)
++    /\ Touching(o, F) = {}
++    /\ comps' = comps \cup {NewJob(F, o, 0)}
++    /\ UNCHANGED <<seq, mem, imm, hist, fd, nextId, nextEp, V, exists, snaps, nsnaps, pinned, ingested>>
++
+ Next ==
+     \/ \E k \in Keys, d \in BOOLEAN : Write(k, d)
+     \/ SwitchMemtable
+@@ -349,6 +362,7 @@
+     \/ \E K \in SUBSET Keys : K # {} /\ IngestFile(K)
+     \/ \E n \in 0..Lmax, f \in V, o \in 1..Lmax : PickLeveled(n, f, o)
+     \/ \E n \in 1..Lmax, f \in V : PickSameLevel(n, f)
++    \/ \E F \in SUBSET InLevel(0), o \in 1..Lmax : PickL0Move(F, o)
+     \/ \E P \in SUBSET Runs : PickUniversal(P)
+     \/ \E c \in comps : \E x \in {NoCut} \cup UNION {fd[f].ents : f \in c.in} : WriteOutputs(c, x)
+     \/ \E c \in comps : InstallCompaction(c)
+--- refinement/crefrocksdbrefinement/TraceLSMTree.tla	2026-12-09 03:30:17.767377649 +0000
++++ refinement/crefrocksdbrefinement/TraceLSMTree.tla	2026-12-09 05:47:08.895311039 +0000
+@@ -39,6 +39,7 @@
+       [] kind = "flush"   -> \E n \in 1..Len(imm) : FlushJob(n)
+       [] kind = "pick"    -> \/ \E n \in 0..Lmax, f \in V, o \in 1..Lmax : PickLeveled(n, f, o)
+                              \/ \E n \in 1..Lmax, f \in V : PickSameLevel(n, f)
++                             \/ \E F \in SUBSET InLevel(0), o \in 1..Lmax : PickL0Move(F, o)
+                              \/ \E P \in SUBSET Runs : PickUniversal(P)
+       [] kind = "outputs" -> \E c \in comps : \E x \in {NoCut} \cup UNION {fd[f].ents : f \in c.in} : WriteOutputs(c, x)
+       [] kind = "install" -> (\E c \in comps : InstallCompaction(c) \/ TrivialMove(c)) \/ PurgeObsoleteFiles

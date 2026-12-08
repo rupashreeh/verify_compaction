@@ -1,6 +1,0 @@
-What RocksDB did, one logged state per block.
-
-  1  workload: (open)           RocksDB: DB::Open  (db/db_impl/db_impl_open.cc:2384)
-     seq 0  mem {}  L0 -  disk 0 files
-  2  workload: put k1           RocksDB: DBImpl::Put  (db/db_impl/db_impl_write.cc:97)
-     seq 1  mem {k1@1}  L0 -  disk 0 files
