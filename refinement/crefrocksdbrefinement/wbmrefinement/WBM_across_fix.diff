@@ -1,0 +1,20 @@
+72c72
+<        /\ WriteSizes \subseteq Nat \ {0} /\ WriteSizes # {}
+---
+>        /\ WriteSizes \subseteq Nat /\ WriteSizes # {}   \* 0: the write fits in an arena block already charged
+278,281c278,282
+< \* WBM9 FlushAcrossDBs, kFlushLargestAcrossDBs: while a writer is stalled and
+< \* B wants a flush, B has the DB with the largest flushable memtable flush it,
+< \* even if that DB has no writer of its own. That DB's WAL6a waits like any
+< \* other (SwitchMemtable).
+---
+> \* WBM9 FlushAcrossDBs, kFlushLargestAcrossDBs: while B wants a flush or memory
+> \* is at the limit, B's own thread has the DB with the largest flushable memtable
+> \* flush it, even if that DB has no writer of its own. No writer needs to be
+> \* stalled (RocksDB 11.13: ShouldCoordinateFlush). That DB's WAL6a waits like
+> \* any other (SwitchMemtable).
+284,285c285
+<     /\ queue # {}
+<     /\ BShouldFlush
+---
+>     /\ BShouldFlush \/ StallThresholdExceeded

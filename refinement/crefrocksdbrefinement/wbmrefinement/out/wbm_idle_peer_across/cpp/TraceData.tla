@@ -1,0 +1,20 @@
+---- MODULE TraceData ----
+\* written by the driver: one entry per workload line
+Kind == <<"open",
+    "write",
+    "write",
+    "write">>
+Who == <<0,
+    1,
+    2,
+    1>>
+Line == <<"(open)",
+    "fill a 0 100",
+    "batch b 0 12000",
+    "fill a 100 200">>
+Log == <<[used |-> 0, blocked |-> {}, flushes |-> <<0, 0>>],
+    [used |-> 3, blocked |-> {}, flushes |-> <<0, 0>>],
+    [used |-> 363, blocked |-> {}, flushes |-> <<0, 0>>],
+    [used |-> 3, blocked |-> {}, flushes |-> <<1, 1>>]>>
+MaxUnits == 732
+====

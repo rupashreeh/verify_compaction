@@ -1,0 +1,424 @@
+TLC2 Version 2026.11.28.004411 (rev: 40a7882)
+Warning: Please run the Java VM, which executes TLC with a throughput optimized garbage collector, by passing the "-XX:+UseParallelGC" property.
+(Use the -nowarning option to disable this warning.)
+Running breadth-first search Model-Checking with fp 71 and seed 2602747675930045247 with 4 workers on 10 cores with 4096MB heap and 64MB offheap memory [pid: 95653] (Mac OS X 26.5.1 aarch64, Amazon.com Inc. 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tmp.DtgUQN63KT/cpp/TraceWBM.tla
+Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tmp.DtgUQN63KT/cpp/WBM.tla
+Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tmp.DtgUQN63KT/cpp/TraceData.tla
+Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tlc-6572727612875260354/TLC.tla (jar:file:/Users/rupashree/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tlc-6572727612875260354/_TLCTrace.tla (jar:file:/Users/rupashree/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tlc-6572727612875260354/Naturals.tla (jar:file:/Users/rupashree/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tlc-6572727612875260354/Sequences.tla (jar:file:/Users/rupashree/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tlc-6572727612875260354/FiniteSets.tla (jar:file:/Users/rupashree/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tlc-6572727612875260354/TLCExt.tla (jar:file:/Users/rupashree/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tlc-6572727612875260354/Integers.tla (jar:file:/Users/rupashree/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module WBM
+Semantic processing of module TraceData
+Semantic processing of module TLC
+Semantic processing of module Integers
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module TraceWBM
+Linting of module WBM
+Linting of module TraceData
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module TraceWBM
+Starting... (2026-12-08 23:13:35)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-08 23:13:35.
+<<"AT", 2>>
+<<"AT", 3>>
+<<"AT", 3>>
+<<"AT", 3>>
+<<"AT", 4>>
+Error: Invariant NotMatched is violated.
+<<"AT", 2>>
+<<"AT", 3>>
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ endPassed = 0
+/\ active = 0
+/\ endCalls = 0
+/\ wst = <<"idle", "idle">>
+/\ stallActive = FALSE
+/\ h = 0
+/\ i = 1
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> FALSE)
+/\ fl = <<0, 0>>
+/\ imm = (<<1, 1>> :> <<>> @@ <<2, 1>> :> <<>>)
+/\ used = 0
+/\ queue = {}
+/\ started = FALSE
+/\ mem = (<<1, 1>> :> 0 @@ <<2, 1>> :> 0)
+/\ nWrites = 0
+/\ retired = <<<<>>, <<>>>>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+State 2: <TraceNext line 63, col 8 to line 66, col 91 of module TraceWBM>
+/\ endPassed = 0
+/\ active = 0
+/\ endCalls = 0
+/\ wst = <<"check", "idle">>
+/\ stallActive = FALSE
+/\ h = 1
+/\ i = 1
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> FALSE)
+/\ fl = <<0, 0>>
+/\ imm = (<<1, 1>> :> <<>> @@ <<2, 1>> :> <<>>)
+/\ used = 0
+/\ queue = {}
+/\ started = TRUE
+/\ mem = (<<1, 1>> :> 0 @@ <<2, 1>> :> 0)
+/\ nWrites = 1
+/\ retired = <<<<>>, <<>>>>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+State 3: <TraceNext line 63, col 8 to line 66, col 91 of module TraceWBM>
+/\ endPassed = 0
+/\ active = 0
+/\ endCalls = 0
+/\ wst = <<"admitted", "idle">>
+/\ stallActive = FALSE
+/\ h = 2
+/\ i = 1
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> FALSE)
+/\ fl = <<0, 0>>
+/\ imm = (<<1, 1>> :> <<>> @@ <<2, 1>> :> <<>>)
+/\ used = 0
+/\ queue = {}
+/\ started = TRUE
+/\ mem = (<<1, 1>> :> 0 @@ <<2, 1>> :> 0)
+/\ nWrites = 1
+/\ retired = <<<<>>, <<>>>>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+State 4: <TraceNext line 63, col 8 to line 66, col 91 of module TraceWBM>
+/\ endPassed = 0
+/\ active = 3
+/\ endCalls = 0
+/\ wst = <<"idle", "idle">>
+/\ stallActive = FALSE
+/\ h = 3
+/\ i = 1
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> FALSE)
+/\ fl = <<0, 0>>
+/\ imm = (<<1, 1>> :> <<>> @@ <<2, 1>> :> <<>>)
+/\ used = 3
+/\ queue = {}
+/\ started = TRUE
+/\ mem = (<<1, 1>> :> 3 @@ <<2, 1>> :> 0)
+/\ nWrites = 1
+/\ retired = <<<<>>, <<>>>>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+State 5: <TraceNext line 63, col 8 to line 66, col 91 of module TraceWBM>
+/\ endPassed = 0
+/\ active = 3
+/\ endCalls = 0
+/\ wst = <<"idle", "idle">>
+/\ stallActive = FALSE
+/\ h = 0
+/\ i = 2
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> FALSE)
+/\ fl = <<0, 0>>
+/\ imm = (<<1, 1>> :> <<>> @@ <<2, 1>> :> <<>>)
+/\ used = 3
+/\ queue = {}
+/\ started = FALSE
+/\ mem = (<<1, 1>> :> 3 @@ <<2, 1>> :> 0)
+/\ nWrites = 1
+/\ retired = <<<<>>, <<>>>>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+State 6: <TraceNext line 63, col 8 to line 66, col 91 of module TraceWBM>
+/\ endPassed = 0
+/\ active = 3
+/\ endCalls = 0
+/\ wst = <<"idle", "check">>
+/\ stallActive = FALSE
+/\ h = 1
+/\ i = 2
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> FALSE)
+/\ fl = <<0, 0>>
+/\ imm = (<<1, 1>> :> <<>> @@ <<2, 1>> :> <<>>)
+/\ used = 3
+/\ queue = {}
+/\ started = TRUE
+/\ mem = (<<1, 1>> :> 3 @@ <<2, 1>> :> 0)
+/\ nWrites = 2
+/\ retired = <<<<>>, <<>>>>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+State 7: <TraceNext line 63, col 8 to line 66, col 91 of module TraceWBM>
+/\ endPassed = 0
+/\ active = 3
+/\ endCalls = 0
+/\ wst = <<"idle", "admitted">>
+/\ stallActive = FALSE
+/\ h = 2
+/\ i = 2
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> FALSE)
+/\ fl = <<0, 0>>
+/\ imm = (<<1, 1>> :> <<>> @@ <<2, 1>> :> <<>>)
+/\ used = 3
+/\ queue = {}
+/\ started = TRUE
+/\ mem = (<<1, 1>> :> 3 @@ <<2, 1>> :> 0)
+/\ nWrites = 2
+/\ retired = <<<<>>, <<>>>>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+State 8: <TraceNext line 63, col 8 to line 66, col 91 of module TraceWBM>
+/\ endPassed = 0
+/\ active = 363
+/\ endCalls = 0
+/\ wst = <<"idle", "idle">>
+/\ stallActive = FALSE
+/\ h = 3
+/\ i = 2
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> TRUE)
+/\ fl = <<0, 0>>
+/\ imm = (<<1, 1>> :> <<>> @@ <<2, 1>> :> <<>>)
+/\ used = 363
+/\ queue = {}
+/\ started = TRUE
+/\ mem = (<<1, 1>> :> 3 @@ <<2, 1>> :> 360)
+/\ nWrites = 2
+/\ retired = <<<<>>, <<>>>>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+State 9: <TraceNext line 63, col 8 to line 66, col 91 of module TraceWBM>
+/\ endPassed = 0
+/\ active = 363
+/\ endCalls = 0
+/\ wst = <<"idle", "idle">>
+/\ stallActive = FALSE
+/\ h = 0
+/\ i = 3
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> TRUE)
+/\ fl = <<0, 0>>
+/\ imm = (<<1, 1>> :> <<>> @@ <<2, 1>> :> <<>>)
+/\ used = 363
+/\ queue = {}
+/\ started = FALSE
+/\ mem = (<<1, 1>> :> 3 @@ <<2, 1>> :> 360)
+/\ nWrites = 2
+/\ retired = <<<<>>, <<>>>>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+State 10: <TraceNext line 63, col 8 to line 66, col 91 of module TraceWBM>
+/\ endPassed = 0
+/\ active = 360
+/\ endCalls = 0
+/\ wst = <<"check", "idle">>
+/\ stallActive = FALSE
+/\ h = 1
+/\ i = 3
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> TRUE)
+/\ fl = <<0, 0>>
+/\ imm = (<<1, 1>> :> <<3>> @@ <<2, 1>> :> <<>>)
+/\ used = 363
+/\ queue = {}
+/\ started = TRUE
+/\ mem = (<<1, 1>> :> 0 @@ <<2, 1>> :> 360)
+/\ nWrites = 3
+/\ retired = <<<<>>, <<>>>>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+State 11: <TraceNext line 63, col 8 to line 66, col 91 of module TraceWBM>
+/\ endPassed = 0
+/\ active = 360
+/\ endCalls = 0
+/\ wst = <<"check", "idle">>
+/\ stallActive = FALSE
+/\ h = 2
+/\ i = 3
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> TRUE)
+/\ fl = <<1, 0>>
+/\ imm = (<<1, 1>> :> <<>> @@ <<2, 1>> :> <<>>)
+/\ used = 363
+/\ queue = {}
+/\ started = TRUE
+/\ mem = (<<1, 1>> :> 0 @@ <<2, 1>> :> 360)
+/\ nWrites = 3
+/\ retired = <<<<[held |-> FALSE, sz |-> 3, counted |-> TRUE]>>, <<>>>>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+State 12: <TraceNext line 63, col 8 to line 66, col 91 of module TraceWBM>
+/\ endPassed = 0
+/\ active = 0
+/\ endCalls = 0
+/\ wst = <<"check", "idle">>
+/\ stallActive = FALSE
+/\ h = 3
+/\ i = 3
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> FALSE)
+/\ fl = <<1, 0>>
+/\ imm = (<<1, 1>> :> <<>> @@ <<2, 1>> :> <<360>>)
+/\ used = 363
+/\ queue = {}
+/\ started = TRUE
+/\ mem = (<<1, 1>> :> 0 @@ <<2, 1>> :> 0)
+/\ nWrites = 3
+/\ retired = <<<<[held |-> FALSE, sz |-> 3, counted |-> TRUE]>>, <<>>>>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+State 13: <TraceNext line 63, col 8 to line 66, col 91 of module TraceWBM>
+/\ endPassed = 0
+/\ active = 0
+/\ endCalls = 0
+/\ wst = <<"check", "idle">>
+/\ stallActive = FALSE
+/\ h = 4
+/\ i = 3
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> FALSE)
+/\ fl = <<1, 1>>
+/\ imm = (<<1, 1>> :> <<>> @@ <<2, 1>> :> <<>>)
+/\ used = 363
+/\ queue = {}
+/\ started = TRUE
+/\ mem = (<<1, 1>> :> 0 @@ <<2, 1>> :> 0)
+/\ nWrites = 3
+/\ retired = << <<[held |-> FALSE, sz |-> 3, counted |-> TRUE]>>,
+   <<[held |-> FALSE, sz |-> 360, counted |-> TRUE]>> >>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+State 14: <TraceNext line 63, col 8 to line 66, col 91 of module TraceWBM>
+/\ endPassed = 0
+/\ active = 0
+/\ endCalls = 1
+/\ wst = <<"check", "idle">>
+/\ stallActive = FALSE
+/\ h = 5
+/\ i = 3
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> FALSE)
+/\ fl = <<1, 1>>
+/\ imm = (<<1, 1>> :> <<>> @@ <<2, 1>> :> <<>>)
+/\ used = 3
+/\ queue = {}
+/\ started = TRUE
+/\ mem = (<<1, 1>> :> 0 @@ <<2, 1>> :> 0)
+/\ nWrites = 3
+/\ retired = <<<<[held |-> FALSE, sz |-> 3, counted |-> TRUE]>>, <<>>>>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+State 15: <TraceNext line 63, col 8 to line 66, col 91 of module TraceWBM>
+/\ endPassed = 0
+/\ active = 0
+/\ endCalls = 1
+/\ wst = <<"admitted", "idle">>
+/\ stallActive = FALSE
+/\ h = 6
+/\ i = 3
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> FALSE)
+/\ fl = <<1, 1>>
+/\ imm = (<<1, 1>> :> <<>> @@ <<2, 1>> :> <<>>)
+/\ used = 3
+/\ queue = {}
+/\ started = TRUE
+/\ mem = (<<1, 1>> :> 0 @@ <<2, 1>> :> 0)
+/\ nWrites = 3
+/\ retired = <<<<[held |-> FALSE, sz |-> 3, counted |-> TRUE]>>, <<>>>>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+State 16: <TraceNext line 63, col 8 to line 66, col 91 of module TraceWBM>
+/\ endPassed = 0
+/\ active = 0
+/\ endCalls = 1
+/\ wst = <<"idle", "idle">>
+/\ stallActive = FALSE
+/\ h = 7
+/\ i = 3
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> FALSE)
+/\ fl = <<1, 1>>
+/\ imm = (<<1, 1>> :> <<>> @@ <<2, 1>> :> <<>>)
+/\ used = 3
+/\ queue = {}
+/\ started = TRUE
+/\ mem = (<<1, 1>> :> 0 @@ <<2, 1>> :> 0)
+/\ nWrites = 3
+/\ retired = <<<<[held |-> FALSE, sz |-> 3, counted |-> TRUE]>>, <<>>>>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+<<"AT", 4>>
+State 17: <TraceNext line 63, col 8 to line 66, col 91 of module TraceWBM>
+/\ endPassed = 0
+/\ active = 0
+/\ endCalls = 1
+/\ wst = <<"idle", "idle">>
+/\ stallActive = FALSE
+/\ h = 0
+/\ i = 4
+/\ resv = 0
+/\ bufSize = 256
+/\ full = (<<1, 1>> :> FALSE @@ <<2, 1>> :> FALSE)
+/\ fl = <<1, 1>>
+/\ imm = (<<1, 1>> :> <<>> @@ <<2, 1>> :> <<>>)
+/\ used = 3
+/\ queue = {}
+/\ started = FALSE
+/\ mem = (<<1, 1>> :> 0 @@ <<2, 1>> :> 0)
+/\ nWrites = 3
+/\ retired = <<<<[held |-> FALSE, sz |-> 3, counted |-> TRUE]>>, <<>>>>
+/\ order = <<<<1>>, <<1>>>>
+/\ nResizes = 0
+
+<<"AT", 2>>
+<<"AT", 3>>
+<<"AT", 4>>
+30073 states generated, 18949 distinct states found, 9026 states left on queue.
+The depth of the complete state graph search is 17.
+Finished in 01s at (2026-12-08 23:13:36)
+Trace exploration spec path: ./TraceWBM_TTrace_1796751815.tla
