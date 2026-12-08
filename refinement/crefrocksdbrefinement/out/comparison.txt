@@ -1,0 +1,8 @@
+RocksDB step and LSMTree step(s) for each logged state.
+
+  1  same   workload: (open)         RocksDB: DB::Open (db/db_impl/db_impl_open.cc:2384)  =  LSMTree: Init
+     seq 0  mem {}  L0 -  disk 0 files
+  2  same   workload: put k1         RocksDB: DBImpl::Put (db/db_impl/db_impl_write.cc:97)  =  LSMTree: Write
+     seq 1  mem {k1@1}  L0 -  disk 0 files
+
+PASS: every logged RocksDB state is an LSMTree state (2 of 2).

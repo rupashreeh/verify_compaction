@@ -1,0 +1,3 @@
+for w in gap_R13_l0_oldest_move gap_R9_bottommost_same_level conc_snapshot bug_flush_manifest bug_compaction_manifest bug_ingest_wal bug_ingest_manifest bug_import_cf; do
+  ROCKSDB=~/rocksdb TLA_JAR=~/tla2tools.jar EXTRA_LIBS="-L/opt/homebrew/lib -lz -lbz2 -lsnappy -llz4 -lzstd" bash run.sh ../workloads/$w.wl
+done
