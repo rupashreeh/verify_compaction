@@ -1,0 +1,24 @@
+put a 0 50             seq 50  WAL files 1 (6 KB)  a: mem 50, files 0,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+put b 0 1              seq 51  WAL files 1 (6 KB)  a: mem 50, files 0,0,0,0,0,0,0  b: mem 1, files 0,0,0,0,0,0,0
+syncwal                seq 51  WAL files 1 (6 KB)  a: mem 50, files 0,0,0,0,0,0,0  b: mem 1, files 0,0,0,0,0,0,0
+  CHECK PASS P1 prefix: no write lost
+  CHECK PASS P2 durable: every synced write kept
+crash                  seq 51  WAL files 1 (6 KB)  a: mem 50, files 0,0,0,0,0,0,0  b: mem 1, files 0,0,0,0,0,0,0
+put a 50 100           seq 101  WAL files 2 (12 KB)  a: mem 100, files 0,0,0,0,0,0,0  b: mem 1, files 0,0,0,0,0,0,0
+put b 1 2              seq 102  WAL files 2 (12 KB)  a: mem 100, files 0,0,0,0,0,0,0  b: mem 2, files 0,0,0,0,0,0,0
+syncwal                seq 102  WAL files 2 (12 KB)  a: mem 100, files 0,0,0,0,0,0,0  b: mem 2, files 0,0,0,0,0,0,0
+  CHECK PASS P1 prefix: no write lost
+  CHECK PASS P2 durable: every synced write kept
+crash                  seq 102  WAL files 2 (12 KB)  a: mem 100, files 0,0,0,0,0,0,0  b: mem 2, files 0,0,0,0,0,0,0
+put a 100 150          seq 152  WAL files 3 (18 KB)  a: mem 150, files 0,0,0,0,0,0,0  b: mem 2, files 0,0,0,0,0,0,0
+put b 2 3              seq 153  WAL files 3 (18 KB)  a: mem 150, files 0,0,0,0,0,0,0  b: mem 3, files 0,0,0,0,0,0,0
+syncwal                seq 153  WAL files 3 (18 KB)  a: mem 150, files 0,0,0,0,0,0,0  b: mem 3, files 0,0,0,0,0,0,0
+  CHECK PASS P1 prefix: no write lost
+  CHECK PASS P2 durable: every synced write kept
+crash                  seq 153  WAL files 3 (18 KB)  a: mem 150, files 0,0,0,0,0,0,0  b: mem 3, files 0,0,0,0,0,0,0
+put a 150 200          seq 203  WAL files 4 (24 KB)  a: mem 200, files 0,0,0,0,0,0,0  b: mem 3, files 0,0,0,0,0,0,0
+put b 3 4              seq 204  WAL files 4 (24 KB)  a: mem 200, files 0,0,0,0,0,0,0  b: mem 4, files 0,0,0,0,0,0,0
+syncwal                seq 204  WAL files 4 (24 KB)  a: mem 200, files 0,0,0,0,0,0,0  b: mem 4, files 0,0,0,0,0,0,0
+  CHECK PASS P1 prefix: no write lost
+  CHECK PASS P2 durable: every synced write kept
+crash                  seq 204  WAL files 4 (24 KB)  a: mem 200, files 0,0,0,0,0,0,0  b: mem 4, files 0,0,0,0,0,0,0

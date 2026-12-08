@@ -1,0 +1,11 @@
+put a 0 100            seq 100  WAL files 1 (13 KB)  a: mem 100, files 0,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+flush a                seq 100  WAL files 0 (0 KB)  a: mem 0, files 1,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+put a 100 200          seq 200  WAL files 1 (13 KB)  a: mem 100, files 1,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+flush a                seq 200  WAL files 0 (0 KB)  a: mem 0, files 2,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+put a 200 300          seq 300  WAL files 1 (13 KB)  a: mem 100, files 2,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+flush a                seq 300  WAL files 0 (0 KB)  a: mem 0, files 3,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+put a 300 400          seq 400  WAL files 1 (13 KB)  a: mem 100, files 3,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+flush a                seq 400  WAL files 0 (0 KB)  a: mem 0, files 4,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+put a 400 500          seq 500  WAL files 1 (13 KB)  a: mem 100, files 4,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+flush a                seq 500  WAL files 0 (0 KB)  a: mem 0, files 5,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+put a 500 510          seq 510  WAL files 1 (1 KB)  a: mem 10, files 5,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0

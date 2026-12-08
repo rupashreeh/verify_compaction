@@ -1,0 +1,18 @@
+fill a 0 3000                cache 768/1024 KB (pinned 768 KB)  wbm 516/1024 KB (in cache 768 KB)  a: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 768 KB used, 1024 KB capacity, 768 KB pinned
+  CHECK PASS CH8/BM4 memtables charged to cache: 516 KB memtables, 768 KB charged
+flush a                      cache 256/1024 KB (pinned 256 KB)  wbm 4/1024 KB (in cache 256 KB)  a: files 1,0,0,0,0,0,0, 1 flushes (334 KB), 0 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 256 KB used, 1024 KB capacity, 256 KB pinned
+  CHECK PASS CH8/BM4 memtables charged to cache: 4 KB memtables, 256 KB charged
+read a 0 3000                cache 648/1024 KB (pinned 256 KB)  wbm 4/1024 KB (in cache 256 KB)  a: files 1,0,0,0,0,0,0, 1 flushes (334 KB), 0 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 648 KB used, 1024 KB capacity, 256 KB pinned
+  CHECK PASS CH8/BM4 memtables charged to cache: 4 KB memtables, 256 KB charged
+pin a 0 3000 10              cache 648/1024 KB (pinned 609 KB)  wbm 4/1024 KB (in cache 256 KB)  a: files 1,0,0,0,0,0,0, 1 flushes (334 KB), 0 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 648 KB used, 1024 KB capacity, 609 KB pinned
+  CHECK PASS CH8/BM4 memtables charged to cache: 4 KB memtables, 256 KB charged
+fill a 10000 16000           cache 865/1024 KB (pinned 865 KB)  wbm 1542/1024 KB (in cache 512 KB)  a: files 3,0,0,0,0,0,1, 4 flushes (968 KB), 1 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 865 KB used, 1024 KB capacity, 865 KB pinned
+  CHECK FAIL CH8/BM4 memtables charged to cache: 1542 KB memtables, 512 KB charged
+unpin a                      cache 1023/1024 KB (pinned 768 KB)  wbm 516/1024 KB (in cache 768 KB)  a: files 3,0,0,0,0,0,1, 4 flushes (968 KB), 1 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 1023 KB used, 1024 KB capacity, 768 KB pinned
+  CHECK PASS CH8/BM4 memtables charged to cache: 516 KB memtables, 768 KB charged

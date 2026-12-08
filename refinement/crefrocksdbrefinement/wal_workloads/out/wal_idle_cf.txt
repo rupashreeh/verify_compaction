@@ -1,0 +1,4 @@
+put b 0 1              seq 1  WAL files 1 (0 KB)  a: mem 0, files 0,0,0,0,0,0,0  b: mem 1, files 0,0,0,0,0,0,0
+put a 0 3000           seq 3001  WAL files 7 (393 KB)  a: mem 209, files 1,0,0,0,0,0,5  b: mem 1, files 0,0,0,0,0,0,0
+put a 3000 6000        seq 6001  WAL files 13 (788 KB)  a: mem 418, files 3,0,0,0,0,0,9  b: mem 1, files 0,0,0,0,0,0,0
+put a 6000 9000        seq 9001  WAL files 20 (1182 KB)  a: mem 166, files 2,0,0,0,0,0,17  b: mem 1, files 0,0,0,0,0,0,0

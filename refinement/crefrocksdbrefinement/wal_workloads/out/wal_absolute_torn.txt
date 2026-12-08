@@ -1,0 +1,4 @@
+put a 0 100            seq 100  WAL files 1 (13 KB)  a: mem 100, files 0,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+syncwal                seq 100  WAL files 1 (13 KB)  a: mem 100, files 0,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+put a 100 200          seq 200  WAL files 1 (26 KB)  a: mem 200, files 0,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+  CHECK FAIL open: Corruption: truncated record body

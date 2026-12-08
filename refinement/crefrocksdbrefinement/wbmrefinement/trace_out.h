@@ -23,7 +23,7 @@
 #include <vector>
 
 std::map<std::string, std::string> Opt = {
-    {"wbm_kb", "1024"}, {"allow_stall", "1"}, {"policy", "oldest"}, {"wbs_kb", "256"},
+    {"wbm_kb", "1024"}, {"allow_stall", "0"}, {"policy", "oldest"}, {"wbs_kb", "256"},
     {"wbs_b_kb", "0"},  {"value_bytes", "100"}, {"unit_kb", "4"}, {"stall_s", "5"}};
 int N(const std::string& k) { return std::stoi(Opt[k]); }
 std::string Key(int i) { char b[16]; snprintf(b, sizeof b, "k%06d", i); return b; }

@@ -1,0 +1,4 @@
+"(open)"             used    0 KB =   0 units   blocked {}   flushes a, b: 0, 0
+"batch b 0 1000"     used  120 KB =  30 units   blocked {}   flushes a, b: 0, 0
+"fill a 0 6000"      used  328 KB =  82 units   blocked {}   flushes a, b: 2, 0
+"fill a 0 6000"      used  281 KB =  70 units   blocked {}   flushes a, b: 5, 0

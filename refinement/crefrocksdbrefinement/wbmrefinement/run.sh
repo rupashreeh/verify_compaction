@@ -7,6 +7,7 @@
 #   CPP=<cpp/src> ROCKSDB=<rocksdb> TLA_JAR=<tla2tools.jar> bash run.sh <workload.wl>
 #
 # Leave ROCKSDB empty to run only the C++ store. Mac: EXTRA_LIBS="-lz -lbz2 ..."
+# SPEC=<WBM.tla> and TRACE=<TraceWBM.tla> check against other copies (see SPEC_ERRORS.md).
 # Results: out/<workload>/{cpp,rocksdb}/ with TraceData.tla, tlc_match.txt, tlc_live.txt
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -15,7 +16,8 @@ NAME=$(basename "$1" .wl)
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 
 check() {  # check <dir with TraceData.tla and MC.cfg> <label>
-  cp "$HERE/WBM.tla" "$HERE/TraceWBM.tla" "$1/"
+  cp "${SPEC:-$HERE/WBM.tla}" "$1/WBM.tla"
+  cp "${TRACE:-$HERE/TraceWBM.tla}" "$1/TraceWBM.tla"
   ( cd "$1"
     { cat MC.cfg; echo "INVARIANT NotMatched"; } > MC_match.cfg
     { cat MC.cfg; echo "PROPERTY LoggedEndFinishes"; } > MC_live.cfg
@@ -25,7 +27,8 @@ check() {  # check <dir with TraceData.tla and MC.cfg> <label>
     at=$(grep -o '<<"AT", [0-9]*>>' tlc_match.txt | grep -o '[0-9]*' | sort -n | tail -1)
     if grep -q "Invariant NotMatched is violated" tlc_match.txt; then m="PASS, all $n logged states matched"
     else m="FAIL, matched only up to state ${at:-1} of $n"; fi
-    if grep -q "LoggedEndFinishes was violated" tlc_live.txt; then l="a blocked writer can wait forever"
+    if [ "${m%%,*}" = FAIL ]; then l="not checked (the log does not match)"
+    elif grep -q "LoggedEndFinishes was violated" tlc_live.txt; then l="a blocked writer can wait forever"
     elif grep -q "No error has been found" tlc_live.txt; then l="every writer finishes"
     else l="not checked (see tlc_live.txt)"; fi
     echo "$2: refinement $m; liveness: $l" )

@@ -1,17 +1,19 @@
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40305 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
 TLC2 Version 2026.11.28.004411 (rev: 40a7882)
 Warning: Please run the Java VM, which executes TLC with a throughput optimized garbage collector, by passing the "-XX:+UseParallelGC" property.
 (Use the -nowarning option to disable this warning.)
-Running breadth-first search Model-Checking with fp 22 and seed -6974304004511107302 with 4 workers on 10 cores with 4096MB heap and 64MB offheap memory [pid: 94284] (Mac OS X 26.5.1 aarch64, Amazon.com Inc. 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
-Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tmp.ceWrI8iweK/cpp/TraceWBM.tla
-Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tmp.ceWrI8iweK/cpp/WBM.tla
-Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tmp.ceWrI8iweK/cpp/TraceData.tla
-Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tlc-5873562124821606150/TLC.tla (jar:file:/Users/rupashree/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
-Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tlc-5873562124821606150/_TLCTrace.tla (jar:file:/Users/rupashree/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
-Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tlc-5873562124821606150/Naturals.tla (jar:file:/Users/rupashree/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
-Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tlc-5873562124821606150/Sequences.tla (jar:file:/Users/rupashree/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
-Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tlc-5873562124821606150/FiniteSets.tla (jar:file:/Users/rupashree/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
-Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tlc-5873562124821606150/TLCExt.tla (jar:file:/Users/rupashree/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
-Parsing file /private/var/folders/3n/q4sm7fcx5vb8srpmrmk3f5cw0000gn/T/tlc-5873562124821606150/Integers.tla (jar:file:/Users/rupashree/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Running breadth-first search Model-Checking with fp 23 and seed 8331969795729562374 with 4 workers on 4 cores with 3420MB heap and 64MB offheap memory [pid: 767] (Linux 6.18.44-fc-v1422 amd64, Ubuntu 21.0.13.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /tmp/tmp.WxNwuT353J/cpp/TraceWBM.tla
+Parsing file /tmp/tmp.WxNwuT353J/cpp/WBM.tla
+Parsing file /tmp/tmp.WxNwuT353J/cpp/TraceData.tla
+Parsing file /tmp/tlc-18185019276898037871/TLC.tla (jar:file:/tmp/claude-0/tla/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-18185019276898037871/_TLCTrace.tla (jar:file:/tmp/claude-0/tla/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-18185019276898037871/Naturals.tla (jar:file:/tmp/claude-0/tla/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-18185019276898037871/Sequences.tla (jar:file:/tmp/claude-0/tla/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-18185019276898037871/FiniteSets.tla (jar:file:/tmp/claude-0/tla/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-18185019276898037871/TLCExt.tla (jar:file:/tmp/claude-0/tla/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /tmp/tlc-18185019276898037871/Integers.tla (jar:file:/tmp/claude-0/tla/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Semantic processing of module Naturals
 Semantic processing of module Sequences
 Semantic processing of module FiniteSets
@@ -27,10 +29,10 @@ Linting of module TraceData
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module TraceWBM
-Starting... (2026-12-08 23:12:35)
+Starting... (2026-12-09 04:41:41)
 Implied-temporal checking--satisfiability problem has 1 branches.
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-08 23:12:35.
+Finished computing initial states: 1 distinct state generated at 2026-12-09 04:41:42.
 <<"AT", 2>>
 <<"AT", 3>>
 <<"AT", 4>>
@@ -39,8 +41,8 @@ Finished computing initial states: 1 distinct state generated at 2026-12-08 23:1
 <<"AT", 3>>
 <<"AT", 4>>
 <<"AT", 4>>
-Progress(16) at 2026-12-08 23:12:35: 1,490 states generated, 1,485 distinct states found, 0 states left on queue.
-Checking temporal properties for the complete state space with 1485 total distinct states at (2026-12-08 23:12:35)
+Progress(16) at 2026-12-09 04:41:43: 1,490 states generated, 1,485 distinct states found, 0 states left on queue.
+Checking temporal properties for the complete state space with 1485 total distinct states at (2026-12-09 04:41:43)
 <<"AT", 2>>
 <<"AT", 3>>
 <<"AT", 4>>
@@ -401,8 +403,8 @@ State 16: <TraceNext line 67, col 8 to line 67, col 83 of module TraceWBM>
 /\ nResizes = 0
 
 State 17: Stuttering
-Finished checking temporal properties in 00s at 2026-12-08 23:12:35
+Finished checking temporal properties in 00s at 2026-12-09 04:41:43
 1490 states generated, 1485 distinct states found, 0 states left on queue.
 The depth of the complete state graph search is 16.
-Finished in 00s at (2026-12-08 23:12:35)
-Trace exploration spec path: ./TraceWBM_TTrace_1796751754.tla
+Finished in 02s at (2026-12-09 04:41:43)
+Trace exploration spec path: ./TraceWBM_TTrace_1796791301.tla

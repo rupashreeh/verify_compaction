@@ -1,0 +1,6 @@
+put a 0 100            seq 100  WAL files 1 (13 KB)  a: mem 100, files 0,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+syncwal                seq 100  WAL files 1 (13 KB)  a: mem 100, files 0,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+put a 100 200          seq 200  WAL files 1 (26 KB)  a: mem 200, files 0,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0
+  CHECK PASS P1 prefix: writes from seq 159 on are lost, all before kept
+  CHECK PASS P2 durable: every synced write kept
+crash                  seq 158  WAL files 1 (0 KB)  a: mem 0, files 1,0,0,0,0,0,0  b: mem 0, files 0,0,0,0,0,0,0

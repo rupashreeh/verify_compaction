@@ -1,0 +1,30 @@
+fill a 0 2000                cache 0/96 KB (pinned 0 KB)  a: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 0 KB used, 96 KB capacity, 0 KB pinned
+flush a                      cache 0/96 KB (pinned 0 KB)  a: files 1,0,0,0,0,0,0, 1 flushes (223 KB), 0 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 0 KB used, 96 KB capacity, 0 KB pinned
+compact a                    cache 0/96 KB (pinned 0 KB)  a: files 0,0,0,0,0,0,1, 1 flushes (223 KB), 1 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 0 KB used, 96 KB capacity, 0 KB pinned
+fill a 5000 7000             cache 0/96 KB (pinned 0 KB)  a: files 0,0,0,0,0,0,1, 1 flushes (223 KB), 1 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 0 KB used, 96 KB capacity, 0 KB pinned
+flush a                      cache 0/96 KB (pinned 0 KB)  a: files 1,0,0,0,0,0,1, 2 flushes (446 KB), 1 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 0 KB used, 96 KB capacity, 0 KB pinned
+compact a                    cache 0/96 KB (pinned 0 KB)  a: files 0,0,0,0,0,0,2, 2 flushes (446 KB), 2 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 0 KB used, 96 KB capacity, 0 KB pinned
+read a 5000 5400             cache 53/96 KB (pinned 0 KB)  a: files 0,0,0,0,0,0,2, 2 flushes (446 KB), 2 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 53 KB used, 96 KB capacity, 0 KB pinned
+read a 0 200                 cache 80/96 KB (pinned 0 KB)  a: files 0,0,0,0,0,0,2, 2 flushes (446 KB), 2 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 80 KB used, 96 KB capacity, 0 KB pinned
+incache a 50                 cache 80/96 KB (pinned 0 KB)  a: files 0,0,0,0,0,0,2, 2 flushes (446 KB), 2 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 80 KB used, 96 KB capacity, 0 KB pinned
+  CHECK PASS CH5 hot block kept: k000050 is in the cache
+fill a 5000 5400             cache 80/96 KB (pinned 0 KB)  a: files 0,0,0,0,0,0,2, 2 flushes (446 KB), 2 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 80 KB used, 96 KB capacity, 0 KB pinned
+flush a                      cache 80/96 KB (pinned 0 KB)  a: files 1,0,0,0,0,0,2, 3 flushes (490 KB), 2 compactions (0 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 80 KB used, 96 KB capacity, 0 KB pinned
+compact a                    cache 27/96 KB (pinned 0 KB)  a: files 0,0,0,0,0,0,2, 3 flushes (490 KB), 3 compactions (228 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 27 KB used, 96 KB capacity, 0 KB pinned
+read a 5400 6000             cache 95/96 KB (pinned 0 KB)  a: files 0,0,0,0,0,0,2, 3 flushes (490 KB), 3 compactions (228 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 95 KB used, 96 KB capacity, 0 KB pinned
+incache a 50                 cache 95/96 KB (pinned 0 KB)  a: files 0,0,0,0,0,0,2, 3 flushes (490 KB), 3 compactions (228 KB)  b: files 0,0,0,0,0,0,0, 0 flushes (0 KB), 0 compactions (0 KB)
+  CHECK PASS CH3 capacity: 95 KB used, 96 KB capacity, 0 KB pinned
+  CHECK PASS CH5 hot block kept: k000050 is in the cache

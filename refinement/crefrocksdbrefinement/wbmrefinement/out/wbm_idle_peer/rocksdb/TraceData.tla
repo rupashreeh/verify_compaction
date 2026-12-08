@@ -14,7 +14,7 @@ Line == <<"(open)",
     "fill a 100 200">>
 Log == <<[used |-> 0, blocked |-> {}, flushes |-> <<0, 0>>],
     [used |-> 8, blocked |-> {}, flushes |-> <<0, 0>>],
-    [used |-> 520, blocked |-> {}, flushes |-> <<0, 0>>],
-    [used |-> 512, blocked |-> {1}, flushes |-> <<1, 0>>]>>
+    [used |-> 521, blocked |-> {}, flushes |-> <<0, 0>>],
+    [used |-> 513, blocked |-> {1}, flushes |-> <<1, 0>>]>>
 MaxUnits == 732
 ====
