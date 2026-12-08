@@ -31,3 +31,4 @@ states/
 
 *_trace_*
 
+*.dot
