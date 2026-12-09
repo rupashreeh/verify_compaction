@@ -372,11 +372,8 @@ already charged. My spec said every write adds at least one unit, so TLC stopped
 own write-up already said memtables charge whole arena blocks; the spec ignored it. The fix lets a
 write charge zero.
 
-**What the fifteen have in common.** Every fix makes the spec allow more, and none weakens a safety
-invariant. R1 to R11 were re-checked
-against KVSnap, and S1 and S2 against the WBM configs. Half of the wiki gaps are about ingestion and
-trivial moves, the "fast paths" that skip a real merge. The wiki gives each of them a sentence, and
-those sentences are where a reader, or a spec, goes wrong.
+Every fix makes the spec allow more, and none weakens a safety invariant. Half of the wiki gaps are 
+about ingestion and trivial moves, the "fast paths" that skip a real merge. 
 
 A few known limits of the spec also cause FAILs that are neither gaps nor bugs: a snapshot taken
 while the sequence number is 0, a failed trivial-move MANIFEST record that reappears after a reopen,
