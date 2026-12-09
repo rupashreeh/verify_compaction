@@ -239,24 +239,7 @@ Every mismatch is one of three things:
 
 ## Results
 
-### What was run, at a glance
-
-| What | Size | Result |
-|---|---|---|
-| TLC model checks, six components | about 150 configurations; passing ones up to about 12 million states | every finished config as expected |
-| Spec refines KVSnap | leveled and universal, with ingest-behind | PASS, up to 4.3 million states; both bug configs FAIL as they should; leveled with ingestion timed out at 13.4 million states, no violation |
-| C++ unit tests | 159 tests in 8 suites | all pass, also under AddressSanitizer and UBSan |
-| Level 1: C++ vs spec | 60 random traces, about 15,900 steps | 60 of 60 PASS (28 of 60 against the original spec) |
-| Merge vs Verus-proved merge | 1,076 merges | all identical |
-| Level 2: RocksDB vs spec | 48 random traces, 2 or 4 background jobs, 683 compactions | 48 of 48 PASS (11 of the first 33 failed against the original spec) |
-| Named gap workloads on RocksDB | R9, R12, R13 and others | all PASS after the spec fixes |
-| WAL alone, with crashes | C++ 24 traces (258 crashes), RocksDB 8 traces (72 crashes) | all PASS |
-| WBM refinement + liveness | idle-peer workloads, both stores | refinement PASS after S1 and S2; liveness shows a writer can wait forever under the default policy |
-| Fault sweep | 658 runs | 46 FAIL: 42 bug 4, 4 a spec limit |
-| Crash and fault sweep inside jobs | 1,092 runs | 106 FAIL: 78 bug 4 or bug 2, 28 spec limits or one flake |
-| WAL and memtable crash runs (torn writes, two column families) | about 680 runs | all PASS |
-| Cache and WBM runtime checks on RocksDB | 4 workloads plus controls | 4 issues reproduced (bugs 5 to 8) |
-
+Each workload is a short script that puts the store into one situation and watches what it does. For compaction, I started with two simple examples, one for each compaction style, that write keys, flush them, take snapshots, ingest a file and let compaction run. Then I wrote small cases that each look at one moment: a file ingested where nothing overlaps it, a file ingested when the upper levels are empty, a file pushed down a level without being rewritten, and two L0 files with the same key moving down. Three more workloads pause a compaction halfway and do something while it waits: ingest a file, start a second compaction, or release a snapshot. These ran on my C++ store, and the L0 cases also ran on RocksDB. For the log and the memtable, two column families share one log. In one workload, one family sits idle while the other keeps writing. In others, the power is cut again and again, or right in the middle of a log write. In the last, L0 files pile up while automatic compaction is off. For shared memory, two databases share one write buffer manager, and one of them fills it and then goes quiet while the other keeps writing. For the cache, one workload reads a hot key and then runs a compaction while the cache is nearly full, and another makes the write buffer manager charge its memory to a small cache that refuses to grow.
 ### Analysis: when the spec was wrong
 
 Fifteen times, a trace showed my spec forbidding something a store really does. Twelve of these are
