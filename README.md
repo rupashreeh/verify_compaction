@@ -470,8 +470,8 @@ compaction.
 **Calibrate the checker before you trust it.** Most of my early failures were my own: in the spec,
 the mapping and the logger. Level 1 caught them before I could blame RocksDB.
 
-**A disagreement is not a bug.** Fifteen times the spec was too strict. Asking "could a reader
-notice?" kept me honest.
+**A disagreement is not a bug.** Fifteen times the spec was too strict and asking "could a reader
+notice?" is what helped me fix it.
 
 **Bugs hide on error paths and shared resources.** The normal path passed every check. Every RocksDB
 issue needs a failed write, a crash, or two databases sharing memory.
