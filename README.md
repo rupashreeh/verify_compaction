@@ -243,7 +243,7 @@ Each workload is a short script that puts the store into one situation and watch
 ### Analysis: when the spec was wrong
 
 Fifteen times, a trace showed my spec forbidding something a store really does. Twelve of these are
-in the compaction spec: eleven showed up in RocksDB traces and one only in my C++ store. Two more
+in the compaction spec where eleven showed up in RocksDB traces and one only in my C++ store. Two more
 are in the write buffer manager spec. The fifteenth is still open. In every case the step was safe.
 It changed no answer a reader could get. So I widened the spec instead of calling it a bug. RocksDB
 has no bug in any of these cases.
