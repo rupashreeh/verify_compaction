@@ -527,8 +527,7 @@ writing that up as a short paper.
 
 The model checks are exhaustive only on small models, and the trace checks cover only the runs I
 drove. I left out range deletes, merge operators, compaction filters, subcompactions and FIFO
-compaction. The space bound is measured, not proved. The fault and crash workloads have not yet been
-run from my own repo folder, only from the project's working copy.
+compaction. The space bound is measured, not proved.
 
 ## What I learned
 
