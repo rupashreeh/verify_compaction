@@ -20,9 +20,7 @@ rules like this. They live in the wiki and in a very large C++ code base, not in
 
 ## The store
 
-> **Figure 1.** `algorithm/rocksdb/architecturerocks.png`. The whole store: the application on top; memtables,
-> the write controller, the write buffer manager and the block cache in memory; flush, compaction
-> and file purge as background jobs; the WAL, the SST files and the MANIFEST on disk.
+![The whole store: the application on top; memtables, the write controller, the write buffer manager, and the block cache in memory; flush, compaction, and file purge as background jobs; the write-ahead log, the LSM tree of SST files, and the MANIFEST on disk](https://raw.githubusercontent.com/rupashreeh/verify_compaction/main/algorithm/rocksdb/architecturerocks.png)
 
 The store has three layers. **In memory**, the **write controller** admits writes or makes them wait
 when the store is behind. Each write gets a **sequence number** and goes into the **memtable**;
