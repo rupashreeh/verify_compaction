@@ -453,13 +453,10 @@ Projects like FSCQ and VeriBetrFS prove a whole storage system correct. That is 
 ## Where my approach is better
 It checks the protocol, not only the answers. Each logged state holds the memtable, the files at every level, the running compactions and the snapshots. So a check fails when RocksDB takes a step the design does not allow, even if every read still returns the right value. That is how I found the ten places where RocksDB does something its wiki does not describe. A test that only compares values would pass all of them in silence.
 
-A failure means something. The weak point of trace checking is that a failure could be a wrong spec, a wrong mapping, a broken logger or a real bug. Level 1 removes the first three. The C++ store is built from the spec, so once its traces pass, the spec, the mapping and the checker are known to work together. After that, every RocksDB failure was about RocksDB. Of the first 33 RocksDB traces, 11 failed against the original spec, and each failure led to a step I could name and find in the RocksDB code.
+A failure means something. The weak point of trace checking is that a failure could be a wrong spec, a wrong mapping, a broken logger or a real bug. Level 1 removes the first three. The C++ store is built from the spec, so once its traces pass, the spec, the mapping and the checker are known to work together. After that, every RocksDB failure was about RocksDB. 
 
-It finds real bugs where other testing is thin. With faults and crashes added, the same pipeline found four RocksDB bugs on error paths. Three are filed upstream. The runtime checks on a shared cache and write buffer manager found four more issues, one of them filed.
-
+It finds real bugs where other testing is thin. With faults and crashes added, the same pipeline found several RocksDB bugs on error paths. 
 Every finding has an origin. Each mismatch is sorted as my mistake, a wiki gap, or a RocksDB bug. So the project ends with a list of wiki fixes and a short list of reproducible bugs, not "the spec and the code disagree".
-
-It is cheap to start. No change to RocksDB, a spec I needed anyway, and a generated reference store.
 
 ## Limits
 
