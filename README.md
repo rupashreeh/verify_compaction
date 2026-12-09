@@ -9,7 +9,7 @@ test.
 In this project I treat compaction as a protocol. I write down what it must do, check that
 description with a model checker, and then check that real RocksDB behaves the way the description
 allows. When it doesn't, either the description was wrong, the RocksDB documentation (the wiki) left
-something out, or RocksDB has a bug. I track each finding by which of the three it is.
+something out which the rocksdb production code handled, or RocksDB has a bug. I track each finding by which of the three it is.
 
 Here is why this matters. Say level 1 holds "delete b" and level 2, further down, still holds an old
 "b = 5". A read starts at the top, sees the delete, and says "not found". Now a compaction rewrites
