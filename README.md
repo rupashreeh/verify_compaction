@@ -1,7 +1,5 @@
 # Verifying RocksDB's Compaction Protocols Through Refinement Checking
 
-*COS 518 final project, Fall 2026. Rupa. Code: [github.com/rupashreeh/verify_compaction](https://github.com/rupashreeh/verify_compaction)*
-
 RocksDB is a key-value store built on an LSM tree. New writes go to a log (the WAL) and an in-memory
 table (the memtable). Full memtables are flushed to sorted files on disk (SST files), and compaction
 keeps merging those files into larger ones, level by level. Compaction runs in the background while
