@@ -51,7 +51,7 @@ files; the rest are read through the block cache.
 
 `Get(b)` is the deleted-value example from the other side. The store is correct only if newer
 versions of a key always sit above older ones on the read path. Every compaction rule exists to keep
-that true while files move in the background. Compaction also touches every other part: it reads
+that true while files move in the background. Compaction reads
 through the cache, waits on flushes, stalls writes when it falls behind, must keep versions that
 live snapshots can read, must not delete pinned files, and counts only once its MANIFEST record is
 on disk. So I specified each part, but kept in full only the rules that affect compaction.
