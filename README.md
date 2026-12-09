@@ -159,14 +159,18 @@ Every wiki gap and the first four bugs started there.
      level 1                 level 2           PASS, or the first step with no spec step
 ```
 
-The **workload file** is a plain list of steps. Both **drivers** read it. The RocksDB driver uses
-unmodified RocksDB through its public API, an event listener, and a file system wrapper that counts
-synced bytes. After each line, a driver logs the **observation**: the sequence number, the memtable,
-the L0 files in order, the files at each level as sets of entries, the running compactions, the
-snapshots and the pins. File numbers are left out, because the stores number files differently.
-The **trace spec** extends the compaction spec and lets TLC take up to two hidden spec steps between
-two logged states (a flush is "seal the memtable" then "write the L0 file"). TLC either finds a spec
-behavior through every logged state, or names the first state it cannot reach.
+The workload file is a test scenario written as a plain text file, one store operation per line. 
+Both the C++ and RocksDB drivers read it. The RocksDB driver uses unmodified RocksDB through its 
+public API, an event listener, and a file system wrapper that counts synced bytes. After each line, 
+a driver logs the observation: the sequence number, the memtable, the L0 files in order, the files 
+at each level as sets of entries, the running compactions, the snapshots and the pins. A file is 
+logged by what it holds, not by its number, because the two stores number their files differently.
+
+The trace spec then asks TLC one question: could the spec have gone through these same states, 
+in this order? One workload line can be several spec steps. For example, a flush is first 
+'seal the memtable' and then 'write the L0 file', but the driver only logs the state after both.
+So TLC may take up to two extra steps between logged states. In the end, TLC either finds a path 
+through every logged state, or points to the first state the spec cannot reach.
 
 ### 4. Check the C++ store against the spec (level 1)
 
