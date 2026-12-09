@@ -457,22 +457,6 @@ flags turned off one at a time, 19 were caught. Of six historical RocksDB bugs p
 code, four were caught, including a flush that ignored snapshots. Most misses are in cache, memory
 or recovery corners the trace drivers do not reach.
 
-### Does it perform like RocksDB?
-
-I reran Tables 3 and 4 of the RocksDB paper (Dong et al., ACM TOS 2021) on both stores at 1/1000
-scale, with writes at a steady rate for the whole run.
-
-| | Leveled: paper | Leveled: RocksDB | Leveled: my store | Tiered: paper | Tiered: RocksDB | Tiered: my store |
-|---|---|---|---|---|---|---|
-| Write amplification | 16.1 | 13.2 | 18.8 | 4.8 | 5.0 | 5.0 |
-| Average space overhead | 9.5% | 11.3% | 9.9% | 45.5% | 47.1% | 26.9% |
-
-> **Figure 4 (to make).** A bar chart of this table.
-
-Tiered write amplification matches the paper closely. Dynamic leveling keeps space overhead near
-11% on both stores, close to the 1/(T−1) bound for a size ratio of 10. I measured this bound; I did
-not prove it.
-
 ## What is new here
 
 Model checking a design is not new, and neither is checking traces against TLA+. What I think is new
