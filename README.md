@@ -108,7 +108,7 @@ fails exactly when its rule is off.
 
 ### 3. Build a reference implementation from the spec
 
-A small C++ store, generated from the spec by an AI agent, as my professor suggested. It has one
+A small C++ store is generated from the spec by an AI agent as per the proposal feedback. It has one
 module per component, about 4,700 lines on a simulated disk. Each spec action is one guarded
 function that refuses to run when the spec would not allow it. Each safety rule is a flag in both
 the spec and the C++, and each TLC counterexample became a C++ test.
