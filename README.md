@@ -20,7 +20,7 @@ rules like this which is unevenly spread over the wiki and in a large C++ code b
 
 ## The store
 
-![The whole store: the application on top; memtables, the write controller, the write buffer manager, and the block cache in memory; flush, compaction, and file purge as background jobs; the write-ahead log, the LSM tree of SST files, and the MANIFEST on disk](https://raw.githubusercontent.com/rupashreeh/verify_compaction/main/algorithm/rocksdb/architecturerocks.png)
+![The whole store: the application on top; memtables, the write controller, the write buffer manager, and the block cache in memory; flush, compaction, and file purge as background jobs; the write-ahead log, the LSM tree of SST files, and the MANIFEST on disk](https://github.com/rupashreeh/verify_compaction/blob/main/algorithm/rocksdb/architecturerocks.png)
 
 The store has three layers comprising of components in memory, on the disk and background jobs. **In memory**, the **write controller** admits writes or makes them wait
 when the store is behind. Each write gets a **sequence number** and goes into the **memtable**;
