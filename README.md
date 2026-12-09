@@ -212,8 +212,7 @@ after:   L0: {k1@4, k3@5}              L3: {k1@1} {k1@2} {k3@3}
 RocksDB moved only the older file down. My spec, like the wiki, said an L0 compaction must take
 every L0 file that shares a key with it. The C++ store merged both instead. So the traces differed at
 this line, and TLC rejected the RocksDB trace at state 13 of 14. But `k3@5` still sits above `k3@3`,
-so every read is still right. It is a wiki gap, not a bug. The analysis section below explains this
-case and fourteen others in full.
+so every read is still right. It is a wiki gap, not a bug. The analysis section below explains these scenarios.
 
 The same method also works one component at a time. The **write buffer manager** has its own trace
 pipeline: both stores run a two-database workload, the drivers log the manager's memory, the blocked
