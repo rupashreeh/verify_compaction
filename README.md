@@ -438,20 +438,6 @@ database's state decide when another database flushes, and the default policy do
 Each of them changes compaction too: more tiny L0 files, more compactions, or flushes that land
 while memory is already over the cap.
 
-### Can the checker be trusted?
-
-A checker that always says PASS is useless. I wrote short theorems as structured TLA+ proofs, with
-small lemmas checked by Z3. A PASS means every logged step is a spec step. A false alarm can come only
-from a search bound, from what the driver can see, or from a wrong step label. A bug is reported
-exactly when the run triggers it, the log shows it, and the spec forbids it. So the checker needs no
-list of known bugs: the spec is the oracle.
-
-Then I broke things on purpose. Of 40 random edits to the C++ store, 28 were caught by the trace
-checkers, unit tests and runtime checks together (the trace checkers alone caught 7). Of 44 safety
-flags turned off one at a time, 19 were caught. Of six historical RocksDB bugs put back into today's
-code, four were caught, including a flush that ignored snapshots. Most misses are in cache, memory
-or recovery corners the trace drivers do not reach.
-
 ## What is new here
 
 Model checking a design is not new, and neither is checking traces against TLA+. What I think is new
