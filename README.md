@@ -46,8 +46,8 @@ version it finds. `Get(a)` returns `a@13` from L1. `Get(b)` finds the delete `b@
 "not found", even though `b@5` is still in L2. Inside each file, a range check and a filter skip most
 files; the rest are read through the block cache.
 
-> **Figure 3.** `algorithm/rocksdb/readpath.png`. Three reads that stop at different levels, the steps of one
-> read, and how one SST file is read through the block cache.
+
+![The read path: Get(a) finds a@13 in L1; Get(b) finds the delete in L1 and returns not found; Get(d) reaches L2; then the steps of one read and how one SST file is read through the block cache](https://raw.githubusercontent.com/rupashreeh/verify_compaction/main/algorithm/rocksdb/readpath.png)
 
 `Get(b)` is the deleted-value example from the other side. The store is correct only if newer
 versions of a key always sit above older ones on the read path. Every compaction rule exists to keep
