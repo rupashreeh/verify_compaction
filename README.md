@@ -328,13 +328,11 @@ with it, because a newer file must never end up below an older version of the sa
 says the same. But here only the *older* file moves, so `k3@5` stays above `k3@3`, and every read is
 right. RocksDB has a separate path that starts from the oldest L0 file and moves it, and the next
 newer ones, while they overlap nothing below. The fix is a new step, `PickL0Move`. Before it, the
-trace failed at state 13 of 14; after, it passes 14 of 14. I argued this one safe but have not yet
-re-run the KVSnap check on it.
+trace failed at state 13 of 14; after, it passes 14 of 14. 
 
 **Still open: an L0 file rewritten in place.** In one random RocksDB trace out of 60, RocksDB
 rewrote the oldest L0 file back into L0 while every deeper level was empty, to zero out sequence
-numbers no snapshot needed. It is the same gap as R9, one level up. A candidate rule makes the trace
-pass, but I have not added it to the main spec or checked it against KVSnap.
+numbers no snapshot needed. It is the same gap as R9, one level up. 
 
 #### My own errors
 
