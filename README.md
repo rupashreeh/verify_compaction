@@ -3,7 +3,7 @@
 RocksDB is a key-value store built on an LSM tree. New writes go to a log (the WAL) and an in-memory
 table (the memtable). Full memtables are flushed to sorted files on disk (SST files), and compaction
 keeps merging those files into larger ones, level by level. Compaction runs in the background while
-writes, reads, flushes and crashes happen around it. That makes it easy to get wrong, and hard to
+writes, reads, flushes and crashes happen around it. This makes it hard to
 test.
 
 In this project I treat compaction as a protocol. I write down what it must do, check that
