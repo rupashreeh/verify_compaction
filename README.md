@@ -103,8 +103,7 @@ below L0 do not overlap, two compactions never share a file, and a pinned file i
 
 A passing check proves little if the invariant is too weak. So every safety rule sits behind a flag,
 and each has a **bug configuration** that turns it off. TLC must then fail, on the invariant that
-rule protects. For the delete rule, `MC_Bug_DropTombstoneEarly` finds the deleted-value run in 13
-states. The LSM tree spec has eleven such mechanisms plus two for ingestion, and each bug config
+rule protects. The LSM tree spec has eleven such mechanisms plus two for ingestion, and each bug config
 fails exactly when its rule is off.
 
 I also checked that the spec itself describes a correct store. It refines **KVSnap**, a plain
