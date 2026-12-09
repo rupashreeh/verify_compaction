@@ -38,7 +38,7 @@ Everything after "Return OK" happens later: the memtable is sealed and a new log
 writes file 21 to L0, one synced MANIFEST record adds it, the old log is freed, and compaction later
 moves `a@16` down.
 
-![The write path of Put(a, 1): check the write controller, number the write, log it, sync the log, insert it in the memtable, publish it, return; later seal, flush, record in the MANIFEST, free the log, and compact](https://raw.githubusercontent.com/rupashreeh/verify_compaction/main/algorithm/rocksdb/writepath.png)
+![The write path of Put(a, 1): check the write controller, number the write, log it, sync the log, insert it in the memtable, publish it, return; later seal, flush, record in the MANIFEST, free the log, and compact](algorithm/rocksdb/writepath.png)
 
 **The read path.** Figure 3 shows three reads. A read pins the memtables and files, then looks from
 newest to oldest: memtables, L0 files newest first, then L1 and deeper. It stops at the first
