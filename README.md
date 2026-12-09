@@ -443,34 +443,6 @@ database's state decide when another database flushes, and the default policy do
 Each of them changes compaction too: more tiny L0 files, more compactions, or flushes that land
 while memory is already over the cap.
 
-### WAL and memtable: wiki gaps, no bugs
-
-About 680 random crash runs with torn writes, on two column families, all recovered to a correct
-prefix. The WAL workloads did find four gaps in the wiki, each with a compaction cost:
-
-- **WM1.** An idle column family keeps every WAL alive. One 100-byte write in b kept 21 WALs (1.2
-  MB) on disk while a wrote 9,000 keys. A low `max_total_wal_size` fixes it, by turning b's one key
-  into its own L0 file.
-- **WM2.** By default, every crash adds one L0 file per column family on recovery. Four crashes gave
-  b four L0 files of one key each, which compaction must then merge.
-- **WM3.** With `kAbsoluteConsistency`, a torn last record makes the open fail (9 of 9 seeds), so no
-  flush or compaction can run until someone repairs the WAL. With point-in-time recovery, the same
-  image opens fine.
-- **WM4.** The L0 stop trigger is skipped when automatic compaction is off. Five L0 files passed a
-  stop trigger of 4 without a stall. The Write Stalls wiki page doesn't say so.
-
-### Faults and crashes
-
-The fault sweep failed one I/O operation per run, at every line of five workloads: 658 runs, 46
-failures, 42 of them bug 4. The job sweep put power losses and I/O errors inside flushes and
-compactions, at each SST append and sync, each MANIFEST sync, and before each input delete: 1,092
-runs, 106 failures. 78 were bug 4 or bug 2. 17 were the trivial-move MANIFEST limit, 10 the
-sequence-0 snapshot limit, and one did not reproduce in seven reruns.
-
-The reassuring result is this: **every power loss we injected inside a flush or compaction job
-recovered correctly.** RocksDB never lost a synced write, never kept a half-written output file, and
-never lost data whether the crash came before or after the MANIFEST commit.
-
 ### Can the checker be trusted?
 
 A checker that always says PASS is useless. I wrote short theorems as structured TLA+ proofs, with
