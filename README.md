@@ -16,7 +16,7 @@ Here is why this matters. Say level 1 holds "delete b" and level 2, further down
 the level 1 file, decides the delete is no longer needed, and drops it. The next read of `b` falls
 through to level 2 and returns 5. A deleted value has come back. RocksDB prevents this with a rule:
 drop a delete only when nothing older of that key can still be found below it. RocksDB has dozens of
-rules like this. They live in the wiki and in a very large C++ code base, not in one precise place.
+rules like this which is unevenly spread over the wiki and in a large C++ code base.
 
 ## The store
 
