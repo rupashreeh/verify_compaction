@@ -80,11 +80,14 @@ files of the next level down, while universal compaction merges several adjacent
 
 I started from the RocksDB wiki and wrote each action that affects the read or write path as plain
 pseudocode. The components that affect compaction are the WAL, the memtable, the write buffer
-manager, the block cache, the LSM tree, and the whole store put together. That came to about 70
-algorithm boxes. Each box defines its own symbols and names the invariants it must keep. The merge
-box, for example, states the delete rule exactly: within each snapshot stripe, keep the newest
+manager, the block cache, the LSM tree, and the whole store put together. Each algorithm defines its 
+input and output and identifies the invariants it must respect. For example the merge algorithm states 
+the delete invariant (rule) precisely as follows - Within each snapshot, keep the newest
 version of each key, and drop a delete only if nothing older can answer instead. Where the wiki and
-the source disagreed, I followed the source and wrote down the difference.
+the source disagreed, I followed the source and wrote down the difference. The reasoning here was that a
+production version of source code will have been tested for errors and would have a smaller chance of 
+being ambiguous or faulty in comparison to the wiki. 
+
 
 ### 2. Turn them into TLA+ and model check them
 
