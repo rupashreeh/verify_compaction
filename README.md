@@ -429,13 +429,13 @@ ready; close to the open #12157, so a comment there is the better route.
 never inserts blocks. But when an input block is already cached, the hit moves it to the front of
 the LRU list. When the compaction ends, the input file is deleted, its dead blocks stay cached, and
 the next user reads evict a hot block instead. This happens with `LRUCache`, not with
-`HyperClockCache`, the newer default, so I frame it as an enhancement. Text ready, not filed.
+`HyperClockCache`, the newer default, so I frame it as an enhancement. Filed : [https://github.com/meta/rocksdb/issues/16000]
 
 **8. A strict cache silently drops the memtables' charge.** One 1 MB cache with
 `strict_capacity_limit` is shared by the table blocks and the WBM. With 614 KB of blocks pinned by
 open iterators, the WBM's dummy-entry inserts fail, and `ReserveMemWithCache` drops the error, a known
 TODO in the code. Memtables reach 1542 KB while only 512 KB is charged, so total memory is almost
-twice the cap. Reproduces with both cache types. Text ready, not filed.
+twice the cap. Reproduces with both cache types. Filed : [https://github.com/meta/rocksdb/issues/16001]
 
 Bugs 2, 3 and 4 share a root cause: the wiki never says what a call that fails with an I/O error
 promises about the store afterwards. Bugs 5, 6 and 8 share another: a shared memory budget lets one
