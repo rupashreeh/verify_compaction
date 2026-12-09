@@ -468,5 +468,4 @@ issue needs a failed write, a crash, or two databases sharing memory.
 
 I utilized Claude Code to assist in writing, scripting, and generating the reference C++
 implementation, the workloads, the trace checkers and the programs that reproduce the bugs. All
-AI-generated code was manually audited, tested and validated by me. Thanks to Professor Michael
-Freedman for his feedback on the proposal, which shaped the core of this method.
+AI-generated code was manually audited, tested and validated by me. 
