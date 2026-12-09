@@ -132,6 +132,15 @@ exact state after every action, including the hidden ones.
 
 ### How the checker is built
 
+The checker is a TLA+ module, TraceLSMTree.tla. It takes a store's log, which is the store's state 
+after every workload line. Then it makes TLC search for a run of the spec, LSMTree.tla, that passes 
+through exactly those states, in order. If TLC finds one, the store's run was a run the spec allows.
+If not, TLC reports the first logged state no spec run can reach. Model checking shows the design is 
+sound, but it never runs RocksDB. Tests run RocksDB, but they only check the answers someone wrote down. 
+The checker bridges the two. It logs the real store's state after every step and asks whether the spec 
+could have gone through those exact states. If not, it names the first step that broke the design. 
+Every wiki gap and the first four bugs started there.
+
 ```
  workload file (.wl)                       one line per step: put, delete, flush,
         |                                  snapshot, ingest, fail ..., crash_at ...
