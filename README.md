@@ -54,7 +54,7 @@ versions of a key always sit above older ones on the read path. Every compaction
 that true while files move in the background. Compaction reads
 through the cache, waits on flushes, stalls writes when it falls behind, must keep versions that
 live snapshots can read, must not delete pinned files, and counts only once its MANIFEST record is
-on disk. So I specified each part, but kept in full only the rules that affect compaction.
+on disk. Although each part is specified everything is considered only from the perspective of compaction.
 
 I framed compaction itself as six actions: **WRITE** (a write arrives), **STOP** (writes stall),
 **FLUSH** (a memtable becomes an L0 file), **SELECT** (pick inputs and an output level), **BUILD**
