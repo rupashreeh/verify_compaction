@@ -59,7 +59,8 @@ on disk. Although each part is specified everything is considered only from the 
 Compaction can be thought of as six actions namely **WRITE** (a write arrives), **STOP** (writes stall),
 **FLUSH** (a memtable becomes an L0 file), **SELECT** (pick inputs and an output level), **BUILD**
 (merge them into new files) and **INSTALL** (one MANIFEST record swaps them in). Leveled and
-universal compaction share all six and differ only in SELECT.
+universal compaction share all six and differ only in SELECT. Leveled compaction merges one file into the overlapping 
+files of the next level down, while universal compaction merges several adjacent sorted runs of similar size into one.
 
 ## The steps
 
