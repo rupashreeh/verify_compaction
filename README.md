@@ -62,19 +62,9 @@ Compaction can be thought of as six actions namely **WRITE** (a write arrives), 
 universal compaction share all six and differ only in SELECT. Leveled compaction merges one file into the overlapping 
 files of the next level down, while universal compaction merges several adjacent sorted runs of similar size into one.
 
-## The steps
+## My Approach
 
-```
- RocksDB wiki + source
-        |
- 1. Algorithms            pseudocode, one box per algorithm
- 2. TLA+ + TLC            model check each part; bug configs prove each rule is needed
- 3. C++ reference store   generated from the spec
- 4. Level 1               C++ traces checked against the spec
- 5. Level 2               same workloads on RocksDB, compared with C++, checked against the spec
- 6. Faults and crashes    I/O errors and power loss injected at every step
- 7. Sort the findings     our mistake / wiki gap / RocksDB bug
-```
+(algorithm/rocksdb/approach.png)
 
 ### 1. Write the algorithms
 
