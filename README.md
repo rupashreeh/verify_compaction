@@ -63,7 +63,7 @@ universal compaction share all six and differ only in SELECT. Leveled compaction
 files of the next level down, while universal compaction merges several adjacent sorted runs of similar size into one.
 
 ## My Approach
-![The approach: wiki and source become algorithms and a TLA+ spec; a C++ store is generated from the spec; one workload drives the C++ store and RocksDB; the checker replays both traces against the spec; a failure is either a spec gap or a bug]((algorithm/rocksdb/approach.png)
+![The approach: wiki and source become algorithms and a TLA+ spec; a C++ store is generated from the spec; one workload drives the C++ store and RocksDB; the checker replays both traces against the spec; a failure is either a spec gap or a bug](algorithm/rocksdb/approach.png)
 
 ### 1. Write the algorithms
 
