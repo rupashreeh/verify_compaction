@@ -106,11 +106,6 @@ For each rule I run TLC once with it switched off, and TLC must find a run that 
 protects. The LSM tree spec has eleven such mechanisms plus two for ingestion, and each bug config
 fails exactly when its rule is off.
 
-I also checked that the spec itself describes a correct store. It refines **KVSnap**, a plain
-key-value store with snapshots and no files or levels. The mapping computes each read by running the
-tree's real read path. KVSnap has no step for flush, compaction or purge, so TLC is checking that
-**compaction is invisible to readers**.
-
 ### 3. Build a reference implementation from the spec
 
 A small C++ store, generated from the spec by an AI agent, as my professor suggested. It has one
