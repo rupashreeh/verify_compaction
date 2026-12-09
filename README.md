@@ -180,8 +180,7 @@ those states, in that order. If it can't, the implementation did something the s
 
 Because the C++ store is built from the spec, a level 1 failure is our fault: in the spec, the
 generated code, the mapping or the checker. We fix it and run again. Once level 1 passes, we trust
-the pipeline. The merge gets one more check: a Rust version proved correct in Verus for all inputs
-gives the same output as the C++ on every merge from the level 1 runs.
+the pipeline. 
 
 ### 5. Check real RocksDB the same way (level 2)
 
