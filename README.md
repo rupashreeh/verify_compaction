@@ -101,9 +101,9 @@ sequence, delete)` entries. A ghost history of every write lets TLC say what eac
 return. The main invariants are: reads are correct, newer versions sit above older ones, levels
 below L0 do not overlap, two compactions never share a file, and a pinned file is never deleted.
 
-A passing check proves little if the invariant is too weak. So every safety rule sits behind a flag,
-and each has a **bug configuration** that turns it off. TLC must then fail, on the invariant that
-rule protects. The LSM tree spec has eleven such mechanisms plus two for ingestion, and each bug config
+A passing check means little if the check could never fail. So each safety rule in my spec has an off switch. 
+For each rule I run TLC once with it switched off, and TLC must find a run that breaks the invariant that rule 
+protects. The LSM tree spec has eleven such mechanisms plus two for ingestion, and each bug config
 fails exactly when its rule is off.
 
 I also checked that the spec itself describes a correct store. It refines **KVSnap**, a plain
