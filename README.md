@@ -56,7 +56,7 @@ through the cache, waits on flushes, stalls writes when it falls behind, must ke
 live snapshots can read, must not delete pinned files, and counts only once its MANIFEST record is
 on disk. Although each part is specified everything is considered only from the perspective of compaction.
 
-I framed compaction itself as six actions: **WRITE** (a write arrives), **STOP** (writes stall),
+Compaction can be thought of as six actions namely **WRITE** (a write arrives), **STOP** (writes stall),
 **FLUSH** (a memtable becomes an L0 file), **SELECT** (pick inputs and an output level), **BUILD**
 (merge them into new files) and **INSTALL** (one MANIFEST record swaps them in). Leveled and
 universal compaction share all six and differ only in SELECT.
