@@ -438,25 +438,32 @@ database's state decide when another database flushes, and the default policy do
 Each of them changes compaction too: more tiny L0 files, more compactions, or flushes that land
 while memory is already over the cap.
 
-## What is new here
+## Existing approaches
 
-Model checking a design is not new, and neither is checking traces against TLA+. What I think is new
-is the combination. First, a checked spec of RocksDB compaction together with the WAL, memtables,
-WBM, block cache, snapshots and ingestion it depends on. Second, a reference implementation
-generated from the spec and used to calibrate the checker, which is what makes every level 2 failure
-mean something about RocksDB. Third, every finding sorted by origin, so the project ends with a list
-of wiki fixes and a short list of reproducible bugs, not just "the spec and the code disagree".
+RocksDB has a large unit test suite and a stress test, db_stress, that runs random operations for hours, kills the process, injects file errors and checks that every key still reads back the value it should. That is a lot of coverage, and my method does not replace it. But its oracle is the values a reader gets back. It cannot say whether a compaction picked the files the design allows, or whether a step was safe only by luck. Also, there is no written design to compare against, only the code. Bugs 1 to 4 sit on error and crash paths, and they were still in RocksDB 11.13.2, which has all of this testing.
 
-A side result: every compaction bug TLC found in my model breaks exactly one of four side conditions
-(inputs form a contiguous stretch of the read path, the output lands inside it, the merge knows every
-snapshot that can read its inputs, and a delete is dropped only if nothing older can answer). I am
-writing that up as a short paper.
+Writing a TLA+ spec and model checking it is now common practice, for example at AWS. It finds design bugs early. But it checks the design, not the code. Of the eight RocksDB issues, my spec alone pointed to only one (bug 1). The other seven needed the real code running.
+
+The idea of checking implementation traces against a TLA+ spec is to log the real program's states as it runs and ask TLC whether the spec allows that sequence. MongoDB tried this on its database server MongoDB tried this on its database server ([eXtreme Modelling in Practice](https://arxiv.org/abs/2006.00915), VLDB 2020) and gave up: the server's internal state was too far from the spec's, and lining the two up cost more than it found. Cirstea et al ([2024](https://arxiv.org/abs/2404.16075)) made it work for distributed programs by having the program log events in the spec's own terms, and letting TLC fill in the steps the log does not show. I use the same core idea, with two changes. First, I do not touch RocksDB's code. The drivers watch it only from outside, through its public API, an event listener and a file system wrapper. Second, I put a reference store between the spec and RocksDB. It is built from the spec, so its traces test the spec, the mapping and the checker first. Once those pass, a failed RocksDB trace points at RocksDB, not at my own tools.
+
+Projects like FSCQ and VeriBetrFS prove a whole storage system correct. That is the strongest guarantee, but the system must be written for the proof from the start. Nobody can do that for RocksDB's existing C++.
+
+## Where my approach is better
+It checks the protocol, not only the answers. Each logged state holds the memtable, the files at every level, the running compactions and the snapshots. So a check fails when RocksDB takes a step the design does not allow, even if every read still returns the right value. That is how I found the ten places where RocksDB does something its wiki does not describe. A test that only compares values would pass all of them in silence.
+
+A failure means something. The weak point of trace checking is that a failure could be a wrong spec, a wrong mapping, a broken logger or a real bug. Level 1 removes the first three. The C++ store is built from the spec, so once its traces pass, the spec, the mapping and the checker are known to work together. After that, every RocksDB failure was about RocksDB. Of the first 33 RocksDB traces, 11 failed against the original spec, and each failure led to a step I could name and find in the RocksDB code.
+
+It finds real bugs where other testing is thin. With faults and crashes added, the same pipeline found four RocksDB bugs on error paths. Three are filed upstream. The runtime checks on a shared cache and write buffer manager found four more issues, one of them filed.
+
+Every finding has an origin. Each mismatch is sorted as my mistake, a wiki gap, or a RocksDB bug. So the project ends with a list of wiki fixes and a short list of reproducible bugs, not "the spec and the code disagree".
+
+It is cheap to start. No change to RocksDB, a spec I needed anyway, and a generated reference store.
 
 ## Limits
 
 The model checks are exhaustive only on small models, and the trace checks cover only the runs I
 drove. I left out range deletes, merge operators, compaction filters, subcompactions and FIFO
-compaction. The space bound is measured, not proved.
+compaction.
 
 ## What I learned
 
